@@ -3,244 +3,145 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>How to Use SafeCity AI — 6-Step Interactive 3D Story</title>
+  <title>How to Use SafeCity AI — Interactive Desk Story</title>
 
+  <!-- Preload diagonal walnut wood photo for instant render -->
+  <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/howto/wood.jpg" type="image/jpeg">
+
+  <!-- Google Fonts: Fraunces (serif), JetBrains Mono (mono), Inter (UI) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/responsive.css">
-  <link rel="stylesheet" href="css/theme.css">
-  <link rel="stylesheet" href="css/fx.css">
   <link rel="stylesheet" href="css/how-to-use.css">
 </head>
-<body class="htu-page">
+<body class="htu-body" data-lamp="on" data-step="0">
 
-  <!-- Top Scroll Progress Line + Thin 3D Loader -->
-  <div class="htu-progress-track" aria-hidden="true">
-    <div id="htu-progress-bar" class="htu-progress-bar"></div>
+  <!-- Top Amber Scroll Progress Line -->
+  <div class="htu-top-progress" aria-hidden="true">
+    <div id="htu-progress-fill" class="htu-top-progress-fill"></div>
   </div>
-  <div id="htu-loader" class="htu-loader" aria-hidden="true"></div>
 
-  <!-- Navigation (Active on How to Use) -->
-  <header class="navbar">
-    <div class="nav-container">
-      <a href="index.html" class="brand">
-        <div class="brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
-        <span>SafeCity <span style="color: var(--accent-cyan);">AI</span></span>
-      </a>
+  <!-- Full-Screen Fixed Wooden Desk Background + Lamp Lighting + Vignette + Film Grain -->
+  <div class="htu-desk-bg" aria-hidden="true">
+    <div class="htu-wood-layer"></div>
+    <div class="htu-lamp-glow"></div>
+    <div class="htu-vignette"></div>
+    <div class="htu-grain"></div>
+  </div>
 
-      <ul class="nav-links">
-        <li><a href="index.html" class="nav-link"><i class="fa-solid fa-house"></i> Home</a></li>
-        <li><a href="report.html" class="nav-link"><i class="fa-solid fa-camera"></i> Report Issue</a></li>
-        <li><a href="route.html" class="nav-link"><i class="fa-solid fa-route"></i> SafeRoute</a></li>
-        <li><a href="heatmap.html" class="nav-link"><i class="fa-solid fa-map"></i> Safety Heatmap</a></li>
-        <li><a href="places.html" class="nav-link"><i class="fa-solid fa-hospital"></i> Safe Places</a></li>
-        <li><a href="track.html" class="nav-link"><i class="fa-solid fa-magnifying-glass"></i> Track</a></li>
-        <li><a href="how-to-use.html" class="nav-link active"><i class="fa-solid fa-circle-play"></i> How to Use</a></li>
-        <li><a href="sos.html" class="nav-link" style="color: #ef4444;"><i class="fa-solid fa-bell"></i> SOS</a></li>
-      </ul>
-
-      <div class="nav-actions">
-        <div id="nav-auth-container">
-          <a href="login.html" class="btn btn-sm btn-outline">Log In</a>
-          <a href="signup.html" class="btn btn-sm btn-primary">Sign Up</a>
-        </div>
-        <button class="mobile-menu-btn" aria-label="Toggle navigation"><i class="fa-solid fa-bars"></i></button>
+  <!-- Page-Specific Header Bar (#1A120D + 1px amber line) -->
+  <header class="htu-header">
+    <div class="htu-header-inner">
+      <div class="htu-brand-wrap">
+        <a href="index.html" class="htu-logo">SafeCity AI</a>
+        <span class="htu-status-pill"><span class="dot"></span>Live demo</span>
       </div>
+
+      <nav class="htu-nav" aria-label="Primary">
+        <a href="index.html" class="htu-nav-link">Home</a>
+        <a href="report.html" class="htu-nav-link">Report</a>
+        <a href="route.html" class="htu-nav-link">SafeRoute</a>
+        <a href="track.html" class="htu-nav-link">Track</a>
+        <a href="sos.html" class="htu-nav-link is-sos">SOS</a>
+        <button type="button" id="htu-header-lamp" class="htu-icon-pill" aria-label="Toggle desk lamp">
+          <i class="fa-solid fa-sun"></i>
+        </button>
+        <a href="route.html" class="htu-cream-btn">Open SafeRoute</a>
+      </nav>
     </div>
   </header>
 
-  <!-- Fixed Full-Screen WebGL + Crisp CSS3D Screen Layers (strictly non-interactive) -->
-  <div class="htu-canvas-wrap" aria-hidden="true">
-    <canvas id="htu-3d-canvas"></canvas>
-  </div>
-  <div id="htu-css3d-wrap" class="htu-css3d-wrap" aria-hidden="true"></div>
-  <div class="htu-vignette" aria-hidden="true"></div>
+  <!-- Pinned Interactive Desk Story Scene -->
+  <main id="htu-scroll-root" class="htu-scroll-root">
+    <section id="htu-stage" class="htu-stage" aria-label="How SafeCity AI works in 6 steps">
 
-  <!-- 6-Step Scroll Story -->
-  <main class="htu-scroll-stage">
-
-    <!-- Step 01 -->
-    <section class="htu-step-section is-active" data-step="0" aria-label="Step 1: Report a problem">
-      <div class="htu-story-card">
-        <div class="htu-step-counter">01 / 06</div>
-        <h1 class="htu-heading">A problem<br>on your street.</h1>
-        <p class="htu-body">
-          A broken streetlight or a deep pothole makes your road unsafe. With SafeCity AI you report it in seconds: pick the problem, snap a photo, drop the pin, and choose how serious it is (1–5).
+      <!-- Left Editorial Text Column -->
+      <div class="htu-left-col" aria-live="polite">
+        <div id="htu-step-counter" class="htu-counter">01 / 06</div>
+        <h1 id="htu-step-heading" class="htu-heading">A problem<br>on your street.</h1>
+        <p id="htu-step-body" class="htu-desc">
+          A streetlight goes dark. A pothole opens up. SafeCity AI lets you report it in seconds with a photo, the exact spot and how serious it is.
         </p>
-        <a href="report.html" class="htu-try-btn">Report a problem &rarr;</a>
+        <a id="htu-step-link" href="report.html" class="htu-try-link">Report a problem &rarr;</a>
       </div>
-      <div class="htu-css-phone" aria-hidden="true">
-        <div class="htu-css-notch"></div>
-        <div class="htu-css-screen-title">Report a Problem</div>
-        <div><span class="htu-css-chip amber">Streetlight</span><span class="htu-css-chip">Pothole</span><span class="htu-css-chip">Drainage</span></div>
-        <div style="margin: 12px 0; height: 96px; border-radius: 14px; background: rgba(34,211,238,0.08); border: 1px dashed rgba(34,211,238,0.4); display: flex; align-items: center; justify-content: center; font-size: 0.78rem; color: #67E8F9;">Photo + Map Pin</div>
-        <div style="margin-top: auto; padding: 12px; text-align: center; border-radius: 14px; background: linear-gradient(135deg,#14B8A6,#22D3EE); color: #03131A; font-weight: 700; font-size: 0.88rem;">Submit Report</div>
-      </div>
-    </section>
 
-    <!-- Step 02 -->
-    <section class="htu-step-section" data-step="1" aria-label="Step 2: Tracking code">
-      <div class="htu-story-card">
-        <div class="htu-step-counter">02 / 06</div>
-        <h2 class="htu-heading">You get a<br>tracking code.</h2>
-        <p class="htu-body">
-          Every report gets a unique code like SC-2026-1001. Anyone can check its status without logging in: Submitted &rarr; In progress &rarr; Fixed.
-        </p>
-        <a href="track.html" class="htu-try-btn">Track a complaint &rarr;</a>
-      </div>
-      <div class="htu-css-phone" aria-hidden="true">
-        <div class="htu-css-notch"></div>
-        <div class="htu-css-screen-title">Complaint Tracking</div>
-        <div style="padding: 14px; border-radius: 14px; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35); text-align: center; margin-bottom: 16px;">
-          <div style="font-size: 0.7rem; color: #94A3B8;">TRACKING CODE</div>
-          <div style="font-family: var(--font-mono); color: #22D3EE; font-weight: 700; font-size: 1.05rem;">SC-2026-1001</div>
-        </div>
-        <div><span class="htu-css-chip green">1. Submitted</span><br><span class="htu-css-chip">2. In progress</span><br><span class="htu-css-chip">3. Fixed</span></div>
-      </div>
-    </section>
+      <!-- Center Pure HTML/CSS Graphite Phone (razor-sharp screen text) -->
+      <div class="htu-phone-zone">
+        <div id="htu-phone-glow" class="htu-phone-glow" aria-hidden="true"></div>
+        <div id="htu-phone-tilt" class="htu-phone-tilt">
+          <div class="htu-phone-float">
+            <div class="htu-phone" role="region" aria-label="SafeCity AI phone preview">
+              <!-- Metallic side buttons -->
+              <span class="htu-btn-side htu-btn-vol1" aria-hidden="true"></span>
+              <span class="htu-btn-side htu-btn-vol2" aria-hidden="true"></span>
+              <span class="htu-btn-side htu-btn-pwr" aria-hidden="true"></span>
 
-    <!-- Step 03 -->
-    <section class="htu-step-section" data-step="2" aria-label="Step 3: Officer fix">
-      <div class="htu-story-card">
-        <div class="htu-step-counter">03 / 06</div>
-        <h2 class="htu-heading">An officer fixes it,<br>with proof.</h2>
-        <p class="htu-body">
-          The municipal officer sees the complaint on their console, sends a crew, and uploads an after-repair photo as proof. Nothing is marked fixed without evidence.
-        </p>
-        <a href="login.html" class="htu-try-btn">Officer demo login &rarr;</a>
-      </div>
-      <div class="htu-css-phone" aria-hidden="true">
-        <div class="htu-css-notch"></div>
-        <div class="htu-css-screen-title">Officer Console</div>
-        <span class="htu-css-chip green" style="margin-bottom: 12px;">Status: Fixed &amp; Verified</span>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px;">
-          <div style="height: 110px; border-radius: 12px; background: #1F1320; border: 1px solid rgba(239,68,68,0.4); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; color: #FCA5A5;">Before</div>
-          <div style="height: 110px; border-radius: 12px; background: #0D2A24; border: 1px solid rgba(16,185,129,0.5); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; color: #6EE7B7;">After Proof</div>
-        </div>
-        <div style="margin-top: auto; padding: 10px; text-align: center; border-radius: 12px; background: #10B981; color: #031A12; font-weight: 700; font-size: 0.85rem;">Save Verification</div>
-      </div>
-    </section>
-
-    <!-- Step 04 -->
-    <section class="htu-step-section" data-step="3" aria-label="Step 4: Score updates">
-      <div class="htu-story-card">
-        <div class="htu-step-counter">04 / 06</div>
-        <h2 class="htu-heading">The road becomes<br>safer, automatically.</h2>
-        <p class="htu-body">
-          This is the repair-to-route loop. When a streetlight is fixed, the safety score of every route passing that street goes up on its own. Civic action directly makes journeys safer.
-        </p>
-        <a href="about.html" class="htu-try-btn">See the formula &rarr;</a>
-      </div>
-      <div class="htu-css-phone" aria-hidden="true">
-        <div class="htu-css-notch"></div>
-        <div class="htu-css-screen-title">Safety Score Loop</div>
-        <div style="width: 112px; height: 112px; margin: 16px auto; border-radius: 999px; border: 8px solid #10B981; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 2rem; font-weight: 700;">80</div>
-        <div style="font-size: 0.78rem; color: #B4C0D3;">Lighting Quality</div>
-        <div class="htu-css-bar"><span style="width: 86%;"></span></div>
-        <div style="font-size: 0.75rem; color: #6EE7B7; margin-top: 8px;">Streetlight fixed &mdash; penalty removed.</div>
-      </div>
-    </section>
-
-    <!-- Step 05 -->
-    <section class="htu-step-section" data-step="4" aria-label="Step 5: Safe route">
-      <div class="htu-story-card">
-        <div class="htu-step-counter">05 / 06</div>
-        <h2 class="htu-heading">Choose the safest route,<br>not just the shortest.</h2>
-        <p class="htu-body">
-          Enter where you are going. SafeCity compares two routes with an explainable 7-factor score: lighting, crowd, past incidents, nearby help points, time of day, road condition and citizen reports.
-        </p>
-        <a href="route.html" class="htu-try-btn">Compare routes &rarr;</a>
-      </div>
-      <div class="htu-css-phone" aria-hidden="true">
-        <div class="htu-css-notch"></div>
-        <div class="htu-css-screen-title">SafeRoute Compare</div>
-        <div style="padding: 12px; border-radius: 14px; border: 1px solid #10B981; background: rgba(16,185,129,0.08); margin-bottom: 10px;">
-          <span class="htu-css-chip green">Safer Route</span>
-          <div style="font-weight: 700; margin-top: 4px;">Route A &middot; 83/100</div>
-          <div class="htu-css-bar"><span style="width: 83%;"></span></div>
-        </div>
-        <div style="padding: 12px; border-radius: 14px; border: 1px solid rgba(245,158,11,0.5); background: rgba(245,158,11,0.06);">
-          <span class="htu-css-chip amber">Alternate</span>
-          <div style="font-weight: 700; margin-top: 4px;">Route B &middot; 65/100</div>
-          <div class="htu-css-bar"><span style="width: 65%; background: #F59E0B;"></span></div>
+              <!-- Black Bezel & Dark App Screen -->
+              <div class="htu-bezel">
+                <div class="htu-notch" aria-hidden="true"></div>
+                <div id="htu-screen-app" class="htu-screen-app">
+                  <!-- Populated per step by js/how-to-use.js -->
+                </div>
+                <div id="htu-glass-sheen" class="htu-glass-sheen" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-    </section>
 
-    <!-- Step 06 -->
-    <section class="htu-step-section" data-step="5" aria-label="Step 6: SOS">
-      <div class="htu-story-card">
-        <div class="htu-step-counter">06 / 06</div>
-        <h2 class="htu-heading">Help,<br>one tap away.</h2>
-        <p class="htu-body">
-          In an emergency, press SOS. A loud siren starts, your live location is ready to send to your family by SMS or WhatsApp, and you can call 112, 100 or 1091 in one tap. A journey companion can also share your trip live.
-        </p>
-        <a href="sos.html" class="htu-try-btn is-danger">Open SOS &rarr;</a>
-      </div>
-      <div class="htu-css-phone" aria-hidden="true">
-        <div class="htu-css-notch"></div>
-        <div class="htu-css-screen-title">Emergency SOS</div>
-        <div style="width: 112px; height: 112px; margin: 14px auto; border-radius: 999px; background: radial-gradient(circle at 35% 30%, #FF7B7B, #EF4444, #991B1B); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.5rem; box-shadow: 0 0 28px rgba(239,68,68,0.5);">SOS</div>
-        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: auto;">
-          <div style="padding: 8px; border-radius: 10px; background: #22D3EE; color: #03131A; font-weight: 700; text-align: center; font-size: 0.8rem;">SMS + Live Location</div>
-          <div style="padding: 8px; border-radius: 10px; background: #10B981; color: #031A12; font-weight: 700; text-align: center; font-size: 0.8rem;">WhatsApp</div>
-          <div style="padding: 8px; border-radius: 10px; background: #EF4444; color: #fff; font-weight: 700; text-align: center; font-size: 0.8rem;">Call 112 / 1091</div>
+      <!-- End Card Overlay (appears after Step 6) -->
+      <div id="htu-end-card" class="htu-end-card" aria-hidden="true">
+        <div class="htu-counter" style="margin-bottom:0.75rem;">SAFECITY AI • PATNA</div>
+        <h2 class="htu-end-title">Smarter Cities.<br>Safer Journeys.</h2>
+        <div class="htu-end-actions">
+          <a href="report.html" class="htu-cream-btn htu-btn-lg">Report a problem</a>
+          <a href="route.html" class="htu-glass-btn htu-btn-lg">Compare routes</a>
+          <a href="sos.html" class="htu-danger-btn htu-btn-lg">Open SOS</a>
         </div>
       </div>
+
     </section>
 
-    <!-- Closing Section -->
-    <section class="htu-closing-section" aria-label="Ready to try SafeCity AI">
-      <div class="htu-closing-card">
-        <div class="htu-step-counter" style="justify-content: center;">SAFE CITY PATNA</div>
-        <h2>Smarter Cities.<br>Safer Journeys.</h2>
-        <p style="color: #B4C0D3; max-width: 520px; margin: 0 auto;">
-          Every report strengthens the safety map. Start exploring live routes, reporting hazards, or keeping emergency help one tap away.
-        </p>
-        <div class="htu-closing-actions">
-          <a href="report.html" class="btn btn-primary btn-lg"><i class="fa-solid fa-camera"></i> Report a problem</a>
-          <a href="route.html" class="btn btn-secondary btn-lg"><i class="fa-solid fa-route"></i> Compare routes</a>
-          <a href="sos.html" class="btn btn-danger btn-lg"><i class="fa-solid fa-bell"></i> Open SOS</a>
-        </div>
+    <!-- Reduced-Motion / No-JS Accessible Stacked Fallback -->
+    <noscript>
+      <div class="htu-stacked-fallback">
+        <article class="htu-fb-card"><span>01 / 06</span><h2>A problem on your street.</h2><p>Report broken streetlights or potholes in seconds with a photo, location and severity.</p><a href="report.html">Report a problem &rarr;</a></article>
+        <article class="htu-fb-card"><span>02 / 06</span><h2>You get a tracking code.</h2><p>Check Submitted, In progress or Fixed status without logging in.</p><a href="track.html">Track a complaint &rarr;</a></article>
+        <article class="htu-fb-card"><span>03 / 06</span><h2>An officer fixes it, with proof.</h2><p>After-repair photo proof is uploaded before marking any issue fixed.</p><a href="login.html">Officer demo login &rarr;</a></article>
+        <article class="htu-fb-card"><span>04 / 06</span><h2>The road becomes safer, automatically.</h2><p>Fixed hazards automatically remove safety penalties from nearby routes.</p><a href="about.html">See the formula &rarr;</a></article>
+        <article class="htu-fb-card"><span>05 / 06</span><h2>Choose the safest route, not the shortest.</h2><p>Compare Route A and Route B with a transparent 7-factor score.</p><a href="route.html">Compare routes &rarr;</a></article>
+        <article class="htu-fb-card"><span>06 / 06</span><h2>Help, one tap away.</h2><p>Start a siren, share GPS via SMS or WhatsApp, and dial 112 or 1091.</p><a href="sos.html">Open SOS &rarr;</a></article>
       </div>
-    </section>
-
+    </noscript>
   </main>
 
-  <!-- Floating Glass Pill Step Navigator -->
-  <nav class="htu-pill-nav" aria-label="Story steps">
-    <button type="button" class="htu-pill-btn active" data-step="0">01 Report</button>
-    <button type="button" class="htu-pill-btn" data-step="1">02 Track</button>
-    <button type="button" class="htu-pill-btn" data-step="2">03 Officer fix</button>
-    <button type="button" class="htu-pill-btn" data-step="3">04 Score updates</button>
-    <button type="button" class="htu-pill-btn" data-step="4">05 Safe route</button>
-    <button type="button" class="htu-pill-btn" data-step="5">06 SOS</button>
+  <!-- Centered Bottom Floating Pill Step Navigator -->
+  <nav id="htu-pill-nav" class="htu-pill-nav" aria-label="Story steps">
+    <span id="htu-pill-indicator" class="htu-pill-indicator" aria-hidden="true"></span>
+    <button type="button" class="htu-pill active" data-step="0"><span>01</span> <strong>Report</strong></button>
+    <button type="button" class="htu-pill" data-step="1"><span>02</span> <strong>Track</strong></button>
+    <button type="button" class="htu-pill" data-step="2"><span>03</span> <strong>Officer fix</strong></button>
+    <button type="button" class="htu-pill" data-step="3"><span>04</span> <strong>Score up</strong></button>
+    <button type="button" class="htu-pill" data-step="4"><span>05</span> <strong>Safe route</strong></button>
+    <button type="button" class="htu-pill" data-step="5"><span>06</span> <strong>SOS</strong></button>
   </nav>
 
-  <!-- Corner Lamp on / off Toggle -->
-  <button type="button" id="htu-light-toggle" class="htu-light-toggle" aria-label="Toggle desk lamp on or off">
-    <i class="fa-solid fa-lightbulb"></i> Lamp on
+  <!-- Fixed Bottom-Right Lamp Toggle Pill -->
+  <button type="button" id="htu-lamp-btn" class="htu-lamp-pill" aria-label="Toggle lamp on or off">
+    <i class="fa-solid fa-lightbulb"></i> <span>Lamp on</span>
   </button>
 
-  <!-- Footer -->
-  <footer class="footer" style="position: relative; z-index: 2; padding-bottom: 5.5rem;">
-    <div class="footer-bottom">
-      <div>&copy; 2026 SafeCity AI. Interactive 3D Product Tour.</div>
-      <div><a href="about.html" style="color: var(--text-muted);">Methodology &amp; Disclaimer</a></div>
-    </div>
+  <!-- Subtle Wood Texture Credit Line -->
+  <footer class="htu-footer-credit">
+    Wood texture: <a href="https://polyhaven.com/a/walnut_veneer" target="_blank" rel="noopener">Walnut Veneer by Poly Haven (CC0)</a> &bull; SafeCity AI Interactive Tour
   </footer>
 
-  <!-- Existing UI helpers (unchanged) + New 3D Story Module -->
-  <script src="js/api.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/ui-motion.js"></script>
-  <script type="module" src="js/fx/fx-core.js"></script>
-  <script type="module" src="js/how-to-use-3d.js"></script>
+  <!-- GSAP 3 + ScrollTrigger from cdn.jsdelivr.net (NO Three.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="js/how-to-use.js"></script>
 </body>
 </html>
