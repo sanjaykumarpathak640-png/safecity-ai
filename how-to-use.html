@@ -5,18 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>How to Use SafeCity AI — Interactive Desk Story</title>
 
-  <!-- Preload diagonal walnut wood photo for instant render -->
-  <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp">
-  <link rel="preload" as="image" href="assets/howto/wood.jpg" type="image/jpeg">
+  <!-- Preload responsive diagonal walnut wood WebP (high priority) -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
 
-  <!-- Google Fonts: Fraunces (serif), JetBrains Mono (mono), Inter (UI) -->
+  <!-- Google Fonts: Fraunces (500,600), Inter (400-700), JetBrains Mono (500) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
 
-  <link rel="stylesheet" href="css/desk-theme.css">
-  <link rel="stylesheet" href="css/how-to-use.css">
+  <link rel="stylesheet" href="css/how-to-use.css?v=20261226">
 </head>
 <body class="htu-body" data-lamp="on" data-step="0">
 
@@ -28,6 +29,7 @@
   <!-- Full-Screen Fixed Wooden Desk Background + Lamp Lighting + Vignette + Film Grain -->
   <div class="htu-desk-bg" aria-hidden="true">
     <div class="htu-wood-layer"></div>
+    <div class="htu-wood-dark"></div>
     <div class="htu-lamp-glow"></div>
     <div class="htu-vignette"></div>
     <div class="htu-grain"></div>
@@ -141,9 +143,9 @@
   </footer>
 
   <!-- GSAP 3 + ScrollTrigger from cdn.jsdelivr.net (NO Three.js) -->
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-  <script src="js/how-to-use.js"></script>
-  <script src="js/desk3d.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="js/how-to-use.js?v=20261226" defer></script>
+  <script src="js/desk3d.js?v=20261226" defer></script>
 </body>
 </html>

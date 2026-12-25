@@ -16,6 +16,7 @@
     bg.setAttribute('aria-hidden', 'true');
     bg.innerHTML = `
       <div class="sc-desk-wood"></div>
+      <div class="sc-desk-wood-dark"></div>
       <div class="sc-desk-lamp"></div>
       <div class="sc-desk-vignette"></div>
       <div class="sc-desk-grain"></div>`;
@@ -149,10 +150,19 @@
        <div style="width:74px;height:74px;border-radius:50%;margin:16px auto;background:radial-gradient(circle at 35% 30%,#ff9a9a,#E5484D,#7f1d1d);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;">SOS</div>
        <div style="background:#1B2A31;padding:9px;border-radius:10px;text-align:center;margin-top:auto;">SMS • WhatsApp • Call 112</div>`
     ];
-    let i = 0;
-    const render = () => { el.innerHTML = screens[i]; i = (i + 1) % screens.length; };
+    let i = 0, vis = true;
+    const render = () => {
+      if (!vis || document.hidden) return;
+      el.innerHTML = screens[i];
+      i = (i + 1) % screens.length;
+    };
     render();
-    if (!prefersReduced) setInterval(render, 4000);
+    if (!prefersReduced) {
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver((es) => { vis = es[0].isIntersecting; }).observe(el);
+      }
+      setInterval(render, 4000);
+    }
   }
 
   /* 6. Login/Signup 3D Flipping ID Card */
@@ -181,16 +191,31 @@
     } catch (e) {}
   }
 
-  /* 8. Subtle Desktop Mouse Tilt on Desk Vignettes (max 4°) */
+  /* 8. Desktop-Only rAF-Throttled Mouse Tilt (max 4°) + SW Registration */
   function initDeskTilt() {
-    if (prefersReduced || isMobile()) return;
+    const fine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (prefersReduced || !fine || isMobile()) return;
+    let queued = false, lx = 0, ly = 0;
     window.addEventListener('pointermove', (e) => {
-      const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-      const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-      document.querySelectorAll('.sc-desk-obj-stage').forEach((el) => {
-        el.style.transform = `rotateY(${(nx * 4).toFixed(2)}deg) rotateX(${(-ny * 3.5 + 8).toFixed(2)}deg)`;
+      lx = e.clientX; ly = e.clientY;
+      if (queued || document.hidden) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        const nx = (lx / Math.max(1, window.innerWidth) - 0.5) * 2;
+        const ny = (ly / Math.max(1, window.innerHeight) - 0.5) * 2;
+        document.querySelectorAll('.sc-desk-obj-stage').forEach((el) => {
+          el.style.transform = `rotateY(${(nx * 4).toFixed(2)}deg) rotateX(${(-ny * 3.5 + 8).toFixed(2)}deg)`;
+        });
       });
     }, { passive: true });
+  }
+  function registerSW() {
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }, { once: true });
+    }
   }
 
   /* 9. Apply Warm Paper Class to Key Forms & Receipt Containers */
@@ -217,6 +242,7 @@
     warmChartDefaults();
     initDeskTilt();
     applyPaperCards();
+    registerSW();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

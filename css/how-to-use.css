@@ -55,30 +55,32 @@ html, body {
   pointer-events: none;
   overflow: hidden;
 }
-.htu-wood-layer {
+.htu-wood-layer, .htu-wood-dark {
   position: absolute;
-  inset: -4%;
-  background-color: #241811;
-  background-image: image-set(
-    url('../assets/howto/wood.webp') type('image/webp'),
-    url('../assets/howto/wood.jpg') type('image/jpeg')
-  );
-  background-image: url('../assets/howto/wood.jpg');
+  inset: 0;
   background-size: cover;
   background-position: center;
-  filter: brightness(0.95) saturate(1.06);
-  transition: filter 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateZ(0);
+  contain: strict;
+  will-change: opacity;
+  transition: opacity 0.65s ease;
 }
-@supports (background-image: image-set(url('a.webp') type('image/webp'))) {
-  .htu-wood-layer {
-    background-image: image-set(
-      url('../assets/howto/wood.webp') type('image/webp'),
-      url('../assets/howto/wood.jpg') type('image/jpeg')
-    );
-  }
+.htu-wood-layer {
+  background-color: #241811;
+  background-image: url('../assets/howto/wood.webp');
+  opacity: 1;
 }
-body[data-lamp="off"] .htu-wood-layer {
-  filter: brightness(0.25) saturate(0.8);
+.htu-wood-dark {
+  background-color: #0e0906;
+  background-image: url('../assets/howto/wood-dark.webp');
+  opacity: 0;
+}
+body[data-lamp="off"] .htu-wood-layer { opacity: 0; }
+body[data-lamp="off"] .htu-wood-dark { opacity: 1; }
+@media (max-width: 768px) {
+  .htu-wood-layer { background-image: url('../assets/howto/wood-m.webp'); }
+  .htu-wood-dark { background-image: url('../assets/howto/wood-dark-m.webp'); }
+  .htu-grain { display: none !important; }
 }
 
 .htu-lamp-glow {
@@ -111,8 +113,6 @@ body[data-lamp="off"] .htu-lamp-glow { opacity: 0; }
   top: 0; left: 0; right: 0;
   z-index: 120;
   background: rgba(26, 18, 13, 0.94);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--amber-line);
 }
 .htu-header-inner {
@@ -509,8 +509,6 @@ body[data-end="true"] .htu-end-card { opacity: 1; pointer-events: auto; transfor
   border-radius: 999px;
   background: var(--pill-bg);
   border: 1px solid var(--pill-border);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   max-width: calc(100vw - 2rem);
   overflow-x: auto; scrollbar-width: none;
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
@@ -550,8 +548,7 @@ body[data-end="true"] .htu-end-card { opacity: 1; pointer-events: auto; transfor
   border: 1px solid rgba(224, 176, 112, 0.38);
   color: var(--cream);
   font-family: var(--sans); font-size: 0.8rem; font-weight: 600;
-  cursor: pointer; backdrop-filter: blur(14px);
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  cursor: pointer; transition: border-color 0.2s ease, transform 0.2s ease;
 }
 .htu-lamp-pill i { color: var(--amber); }
 .htu-lamp-pill:hover { transform: translateY(-1px); border-color: var(--amber); }
@@ -607,3 +604,5 @@ body[data-end="true"] .htu-end-card { opacity: 1; pointer-events: auto; transfor
 @media (prefers-reduced-motion: reduce) {
   .htu-phone-float, .htu-w > span, .msg, .msg-submit-btn::after, .svg-route-draw { animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; }
 }
+
+@media (min-width: 769px) { .htu-header { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); } }
