@@ -15,9 +15,11 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
   <!-- Core CSS -->
-  <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/theme.css">
 </head>
 <body>
 
@@ -50,9 +52,12 @@
     </div>
   </header>
 
-  <!-- Hero Section -->
-  <section class="cyber-grid-bg" style="padding: 4.5rem 1.5rem 3.5rem; text-align: center; border-bottom: 1px solid var(--border-color);">
-    <div style="max-width: 940px; margin: 0 auto;">
+  <!-- Hero Section with Non-Interactive 3D Night City Background -->
+  <section id="hero-3d-section" class="hero-3d-section">
+    <div class="hero-3d-fallback" aria-hidden="true"></div>
+    <canvas id="hero-3d-canvas" class="hero-3d-canvas" aria-hidden="true"></canvas>
+    <div class="hero-3d-vignette" aria-hidden="true"></div>
+    <div class="hero-3d-content">
       
       <!-- Live Network Status Pill -->
       <div style="display: flex; justify-content: center; margin-bottom: 1.5rem;">
@@ -61,8 +66,8 @@
         </div>
       </div>
       
-      <h1 style="font-size: clamp(2.3rem, 5.5vw, 3.8rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; margin-bottom: 1.25rem;">
-        Smarter Cities. <span style="background: linear-gradient(135deg, #22d3ee, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Safer Journeys.</span><br>Transparent Civic Decisions.
+      <h1 style="font-size: clamp(2.25rem, 5vw, 3.9rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.035em; margin-bottom: 1.25rem;">
+        Smarter Cities. <span style="background: linear-gradient(135deg, #10B981, #14B8A6, #22D3EE); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Safer Journeys.</span><br>Transparent Civic Decisions.
       </h1>
 
       <p style="font-size: clamp(1rem, 2vw, 1.2rem); color: var(--text-secondary); max-width: 720px; margin: 0 auto 2.25rem; line-height: 1.65;">
@@ -497,6 +502,7 @@
   <script src="js/auth.js"></script>
   <script src="js/app.js"></script>
   <script src="js/map.js"></script>
+  <script type="module" src="js/hero3d.js"></script>
 
   <script>
     function handleHeroTrack() {
@@ -556,6 +562,7 @@
       }
     });
   </script>
+  <script src="js/ui-motion.js"></script>
 </body>
 </html>
 
