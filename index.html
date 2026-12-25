@@ -21,6 +21,9 @@
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/fx.css">
+  <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/desk-theme.css">
 </head>
 <body>
 
@@ -54,40 +57,56 @@
     </div>
   </header>
 
-  <!-- Hero Section with Non-Interactive 3D Night City Background -->
+  <!-- Hero Section: Walnut Desk Vignette (Phone cycling Report → SafeRoute → SOS + Patna Paper Map) -->
   <section id="hero-3d-section" class="hero-3d-section">
-    <div class="hero-3d-fallback" aria-hidden="true"></div>
-    <canvas id="hero-3d-canvas" class="hero-3d-canvas" aria-hidden="true"></canvas>
-    <div class="hero-3d-vignette" aria-hidden="true"></div>
-    <div class="hero-3d-content">
-      
-      <!-- Live Network Status Pill -->
-      <div style="display: flex; justify-content: center; margin-bottom: 1.5rem;">
-        <div class="live-radar-pill">
-          <span class="radar-dot"></span> Smart Civic Network Live &bull; Active Corridor Monitoring
+    <div class="sc-home-desk-grid">
+      <div>
+        <div style="margin-bottom: 1.15rem;">
+          <span class="sc-eyebrow" style="margin-bottom: 0.25rem;">SAFECITY AI · PATNA</span>
+          <div class="live-radar-pill" style="margin-top: 0.35rem;">
+            <span class="radar-dot"></span> Smart Civic Network Live &bull; Active Corridor Monitoring
+          </div>
+        </div>
+
+        <h1 data-split-words style="font-size: clamp(2.4rem, 5vw, 4.1rem); font-weight: 500; line-height: 1.06; margin-bottom: 1.15rem; color: var(--cream);">
+          Smarter Cities.<br><span style="color: var(--amber);">Safer Journeys.</span>
+        </h1>
+
+        <p style="font-size: clamp(1rem, 1.8vw, 1.14rem); color: var(--body-ink); max-width: 560px; margin-bottom: 1.85rem; line-height: 1.65;">
+          Empowering citizens to report infrastructure hazards with visual AI assistance, and recommending safer travel routes with an explainable 7-factor safety formula connected directly to municipal field repairs.
+        </p>
+
+        <!-- Primary CTAs -->
+        <div style="display: flex; gap: 0.85rem; flex-wrap: wrap; margin-bottom: 1.75rem;">
+          <a href="route.html" class="btn btn-primary btn-lg">
+            <i class="fa-solid fa-route"></i> Compare safe routes
+          </a>
+          <a href="how-to-use.html" class="btn btn-secondary btn-lg">
+            <i class="fa-solid fa-circle-play"></i> How to Use
+          </a>
+          <a href="report.html" class="btn btn-outline btn-lg">
+            <i class="fa-solid fa-camera"></i> Report hazard
+          </a>
         </div>
       </div>
-      
-      <h1 data-split-words style="font-size: clamp(2.25rem, 5vw, 3.9rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.035em; margin-bottom: 1.25rem;">
-        Smarter Cities. <span style="background: linear-gradient(135deg, #10B981, #14B8A6, #22D3EE); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Safer Journeys.</span><br>Transparent Civic Decisions.
-      </h1>
 
-      <p style="font-size: clamp(1rem, 2vw, 1.2rem); color: var(--text-secondary); max-width: 720px; margin: 0 auto 2.25rem; line-height: 1.65;">
-        Empowering citizens to report infrastructure hazards with visual AI assistance, and recommending safer travel routes with an explainable 7-factor safety formula connected directly to municipal field repairs.
-      </p>
-
-      <!-- Primary CTAs -->
-      <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2rem;">
-        <a href="route.html" class="btn btn-primary btn-lg">
-          <i class="fa-solid fa-route"></i> Compare safe routes
-        </a>
-        <a href="how-to-use.html" class="btn btn-secondary btn-lg" style="border-color: var(--border-highlight);">
-          <i class="fa-solid fa-circle-play" style="color: var(--accent-cyan);"></i> How it works
-        </a>
-        <a href="report.html" class="btn btn-outline btn-lg">
-          <i class="fa-solid fa-camera"></i> Report a hazard
-        </a>
+      <!-- Right Desk Vignette: Phone lying on folded Patna map + Sticky Note -->
+      <div style="display: flex; justify-content: center; align-items: center; position: relative; padding: 1rem 0;">
+        <div class="sc-desk-map-paper" style="position: absolute; width: 250px; height: 180px; right: 6%; bottom: 18%; transform: rotate(7deg);" aria-hidden="true">
+          <svg viewBox="0 0 250 180" style="width:100%;height:100%;">
+            <path d="M0,36 Q110,16 250,42 L250,62 Q110,36 0,56 Z" fill="#A8C9D8"/>
+            <path d="M24,142 Q90,94 218,94" fill="none" stroke="#34C38F" stroke-width="6" stroke-linecap="round"/>
+            <path d="M24,142 Q120,152 218,94" fill="none" stroke="#E9A23B" stroke-width="4" stroke-dasharray="7 5"/>
+          </svg>
+          <div class="sc-desk-sticky">REPAIR-TO-ROUTE<br>LOOP LIVE</div>
+        </div>
+        <div class="sc-mini-phone" aria-hidden="true" style="position: relative; z-index: 2;">
+          <div id="sc-home-phone-screen" class="sc-mini-screen"></div>
+        </div>
       </div>
+    </div>
+
+    <div class="hero-3d-content" style="max-width: 900px; margin: 0 auto;">
 
       <!-- Quick Platform Launch Pills -->
       <div class="quick-nav-bar">
@@ -567,7 +586,6 @@
   <script src="js/auth.js"></script>
   <script src="js/app.js"></script>
   <script src="js/map.js"></script>
-  <script type="module" src="js/hero3d.js"></script>
   <script type="module" src="js/fx/fx-core.js"></script>
 
   <script>
@@ -629,6 +647,7 @@
     });
   </script>
   <script src="js/ui-motion.js"></script>
+  <script src="js/desk3d.js"></script>
 </body>
 </html>
 

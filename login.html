@@ -16,6 +16,9 @@
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/fx.css">
+  <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/desk-theme.css">
 </head>
 <body>
 
@@ -35,12 +38,16 @@
   <!-- Login Form Container -->
   <main class="main-content" style="display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 200px);">
     <div class="sc-auth-split">
-      <div class="sc-auth-visual" aria-hidden="true">
-        <canvas id="auth-3d-canvas"></canvas>
-        <div class="sc-auth-visual-copy">
-          <div style="font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; color: #67E8F9; text-transform: uppercase; margin-bottom: 0.4rem;">Civic Guard Access</div>
-          <h2 style="font-size: 1.45rem; font-weight: 700; margin-bottom: 0.35rem;">Safer Streets Start With Verified Action.</h2>
-          <p style="font-size: 0.85rem; color: #94A3B8;">Sign in to track your civic reports, manage emergency contacts, or access the demo officer console.</p>
+      <div class="sc-auth-visual" style="background: transparent; border: none; align-items: center; justify-content: center;" aria-hidden="true">
+        <div id="sc-auth-id-card" class="sc-id-card-3d">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.1rem;">
+            <span style="font-family:var(--font-display);font-size:1.15rem;color:var(--cream);">SafeCity AI</span>
+            <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--amber);border:1px solid var(--amber-line);padding:2px 8px;border-radius:999px;">DESK PASS</span>
+          </div>
+          <div style="width:44px;height:44px;border-radius:10px;background:rgba(224,176,112,0.16);border:1px solid rgba(224,176,112,0.45);display:flex;align-items:center;justify-content:center;color:var(--amber);margin-bottom:0.85rem;"><i class="fa-solid fa-id-card"></i></div>
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:rgba(230,218,203,0.65);letter-spacing:0.1em;">ACCESS ROLE</div>
+          <div id="sc-auth-id-role" style="font-family:var(--font-display);font-size:1.25rem;color:var(--cream);margin-top:0.15rem;">VERIFIED CITIZEN</div>
+          <div style="margin-top:1.1rem;font-family:var(--font-mono);font-size:0.68rem;color:var(--safe);">● PATNA CIVIC NETWORK</div>
         </div>
       </div>
     <div class="card" style="width: 100%; max-width: 460px; padding: 2.25rem;">
@@ -160,7 +167,7 @@
     });
   </script>
   <script src="js/ui-motion.js"></script>
-  <script type="module" src="js/fx/auth-scene3d.js"></script>
   <script type="module" src="js/fx/fx-core.js"></script>
+  <script src="js/desk3d.js"></script>
 </body>
 </html>
