@@ -1,6 +1,7 @@
 /**
- * SafeCity AI - Explainable Safety Score Engine
- * Implements the transparent 7-factor weighted formula and renders visual factor breakdowns
+ * SafeCity AI - Explainable Safety Score Engine (Shared by SafeRoute & Heatmap)
+ * Implements the transparent 7-factor weighted formula, unbiased live route scoring,
+ * and visual factor breakdown rendering so every page shows identical scores.
  */
 
 const SafetyScore = {
@@ -14,6 +15,15 @@ const SafetyScore = {
     community_signal: 0.05
   },
 
+  clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  },
+
+  roundNum(num, dec = 1) {
+    const f = Math.pow(10, dec);
+    return Math.round(num * f) / f;
+  },
+
   calculate(factors) {
     const score = (factors.lighting * this.weights.lighting) +
                   (factors.crowd * this.weights.crowd) +
@@ -23,6 +33,238 @@ const SafetyScore = {
                   (factors.road_condition * this.weights.road_condition) +
                   (factors.community_signal * this.weights.community_signal);
     return Math.max(0, Math.min(100, Math.round(score * 10) / 10));
+  },
+
+  /**
+   * Unbiased 7-Factor Live Route Scoring Engine
+   * Shared by js/route.js and js/heatmap.js so both pages ALWAYS show the exact same score.
+   */
+  async scoreRoutesUnbiased(candidates) {
+    if (!Array.isArray(candidates) || candidates.length === 0) return [];
+
+    let complaints = [];
+    let places = [];
+    let ratings = [];
+
+    try {
+      const [compRes, placeRes, rateRes] = await Promise.all([
+        API.get('php/get_complaints.php', { limit: 200 }).catch(() => ({ data: { complaints: [] } })),
+        API.get('php/get_places.php', { type: 'all' }).catch(() => ({ data: { places: [] } })),
+        API.get('php/get_ratings.php', { limit: 100 }).catch(() => ({ data: { reviews: [] } }))
+      ]);
+      complaints = (compRes.data && compRes.data.complaints) || [];
+      places = (placeRes.data && placeRes.data.places) || [];
+      ratings = (rateRes.data && rateRes.data.reviews) || [];
+    } catch (e) {}
+
+    // Time factor is IDENTICAL for all routes
+    const hour = new Date().getHours();
+    const isNight = (hour >= 20 || hour < 5);
+    const sharedTimeScore = isNight ? 55 : 85;
+    const sharedTimeDesc = isNight
+      ? `Nighttime window (${String(hour).padStart(2, '0')}:00) — lower visibility adjustment applied equally to all routes.`
+      : `Daytime/evening window (${String(hour).padStart(2, '0')}:00) — applied equally to all routes.`;
+
+    const scored = candidates.map(cand => {
+      const coords = cand.coordinates || [];
+
+      // 1. Gather active & fixed complaints within ~300 m of this route
+      const nearbyActive = [];
+      const nearbyFixed = [];
+      complaints.forEach(c => {
+        if (c.latitude === undefined || c.longitude === undefined) return;
+        const dist = API.pointToPolylineMeters(Number(c.latitude), Number(c.longitude), coords);
+        if (dist <= 300) {
+          if (c.status === 'fixed') {
+            nearbyFixed.push(c);
+          } else if (c.status !== 'rejected') {
+            nearbyActive.push(c);
+          }
+        }
+      });
+
+      // 2. Gather nearby road ratings within ~300 m
+      const nearbyRatings = ratings.filter(r => {
+        if (r.latitude === undefined || r.longitude === undefined) return false;
+        return API.pointToPolylineMeters(Number(r.latitude), Number(r.longitude), coords) <= 300;
+      });
+
+      // 3. Gather verified safe places within ~500 m, and find nearest safe place overall
+      const validHelpTypes = ['police', 'hospital', 'women_help', 'emergency_kiosk', 'metro'];
+      const helpPlaces = places.filter(p => p.latitude !== undefined && p.longitude !== undefined && validHelpTypes.includes(p.type));
+      const nearbyHelp = [];
+      let nearestPlace = null;
+      let nearestDist = Infinity;
+
+      helpPlaces.forEach(p => {
+        const d = API.pointToPolylineMeters(Number(p.latitude), Number(p.longitude), coords);
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearestPlace = p;
+        }
+        if (d <= 500) {
+          nearbyHelp.push({ place: p, dist: Math.round(d) });
+        }
+      });
+
+      // --- Factor: Lighting (20%) ---
+      const lightIssues = nearbyActive.filter(c => c.category === 'broken_streetlight' || c.category === 'poor_lighting');
+      let lightReportScore = 85;
+      lightIssues.forEach(c => {
+        const sev = Number(c.severity) || 3;
+        lightReportScore -= (10 + sev * 3);
+      });
+      lightReportScore = this.clamp(lightReportScore, 10, 100);
+
+      const lightRatings = nearbyRatings.map(r => Number(r.lighting_rating)).filter(v => v >= 1 && v <= 5);
+      let lightingScore = lightReportScore;
+      const lightReasonParts = [];
+      if (lightIssues.length > 0) {
+        lightReasonParts.push(`${lightIssues.length} broken streetlight${lightIssues.length > 1 ? 's' : ''} reported on this route`);
+      } else {
+        lightReasonParts.push('No active streetlight outages reported within 300 m');
+      }
+      if (lightRatings.length > 0) {
+        const avgLight = lightRatings.reduce((a, b) => a + b, 0) / lightRatings.length;
+        const ratingScore = avgLight * 20;
+        lightingScore = this.roundNum(lightReportScore * 0.7 + ratingScore * 0.3, 1);
+        lightReasonParts.push(`Lighting rating ${this.roundNum(avgLight, 1)}/5 (${lightRatings.length} review${lightRatings.length > 1 ? 's' : ''})`);
+      }
+
+      // --- Factor: Road Condition (10%) ---
+      const roadIssues = nearbyActive.filter(c => ['pothole', 'damaged_footpath', 'waterlogging'].includes(c.category));
+      let roadReportScore = 85;
+      roadIssues.forEach(c => {
+        const sev = Number(c.severity) || 3;
+        roadReportScore -= (9 + sev * 3);
+      });
+      roadReportScore = this.clamp(roadReportScore, 10, 100);
+
+      const pavementRatings = nearbyRatings.map(r => Number(r.pavement_rating)).filter(v => v >= 1 && v <= 5);
+      let roadScore = roadReportScore;
+      const roadReasonParts = [];
+      if (roadIssues.length > 0) {
+        roadReasonParts.push(`${roadIssues.length} pothole/footpath/waterlogging report${roadIssues.length > 1 ? 's' : ''} within 300 m`);
+      } else {
+        roadReasonParts.push('No active road surface defects reported within 300 m');
+      }
+      if (pavementRatings.length > 0) {
+        const avgPav = pavementRatings.reduce((a, b) => a + b, 0) / pavementRatings.length;
+        const pavScore = avgPav * 20;
+        roadScore = this.roundNum(roadReportScore * 0.7 + pavScore * 0.3, 1);
+        roadReasonParts.push(`Pavement rating ${this.roundNum(avgPav, 1)}/5`);
+      }
+
+      // --- Factor: Incident History (25%) ---
+      let incidentScore = 90;
+      let totalSev = 0;
+      nearbyActive.forEach(c => {
+        const sev = Number(c.severity) || 3;
+        totalSev += sev;
+        incidentScore -= (4 + sev * 3.5);
+      });
+      incidentScore = this.roundNum(this.clamp(incidentScore, 10, 100), 1);
+      const incidentDesc = nearbyActive.length > 0
+        ? `${nearbyActive.length} active complaint${nearbyActive.length > 1 ? 's' : ''} (avg severity ${this.roundNum(totalSev / nearbyActive.length, 1)}/5) within 300 m.`
+        : 'No active civic complaints reported within 300 m of this route.';
+
+      // --- Factor: Help Access (15%) ---
+      let helpScore = 45;
+      let helpDesc = 'No verified safe places found nearby.';
+      if (nearestPlace) {
+        const distMeters = Math.round(nearestDist);
+        const distScore = distMeters <= 200 ? 85 : distMeters <= 500 ? 75 : distMeters <= 1000 ? 60 : distMeters <= 2000 ? 45 : 30;
+        helpScore = this.clamp(Math.max(distScore, 45) + nearbyHelp.length * 8, 25, 100);
+        if (nearbyHelp.length > 0) {
+          helpDesc = `${nearestPlace.name} ${distMeters} m away (${nearbyHelp.length} verified help point${nearbyHelp.length > 1 ? 's' : ''} within 500 m).`;
+        } else {
+          helpDesc = `Nearest verified help point: ${nearestPlace.name} (${distMeters} m away).`;
+        }
+      }
+
+      // --- Factor: Crowd Activity (15%) — neutral 60 when no footfall ratings exist ---
+      const footfallRatings = nearbyRatings.map(r => Number(r.footfall_rating || r.crowd_rating)).filter(v => v >= 1 && v <= 5);
+      let crowdScore = 60;
+      let crowdDesc = 'Neutral baseline (60/100) — no footfall ratings near this route yet.';
+      if (footfallRatings.length > 0) {
+        const avgFootfall = footfallRatings.reduce((a, b) => a + b, 0) / footfallRatings.length;
+        crowdScore = this.roundNum(avgFootfall * 20, 1);
+        crowdDesc = `Footfall rating ${this.roundNum(avgFootfall, 1)}/5 from ${footfallRatings.length} nearby rating${footfallRatings.length > 1 ? 's' : ''}.`;
+      }
+
+      // --- Factor: Community Signal (5%) — neutral 60 when no ratings exist ---
+      const starRatings = nearbyRatings.map(r => Number(r.rating)).filter(v => v >= 1 && v <= 5);
+      let commScore = 60;
+      let commDesc = 'Neutral baseline (60/100) — no community star ratings near this route yet.';
+      if (starRatings.length > 0) {
+        const avgStar = starRatings.reduce((a, b) => a + b, 0) / starRatings.length;
+        commScore = this.roundNum(avgStar * 20, 1);
+        commDesc = `Average ${this.roundNum(avgStar, 1)}/5 stars from ${starRatings.length} nearby citizen rating${starRatings.length > 1 ? 's' : ''}.`;
+      }
+
+      // Exact 7-factor weighted sum
+      const safetyScore = this.roundNum(this.clamp(
+        (lightingScore * this.weights.lighting) +
+        (crowdScore * this.weights.crowd) +
+        (incidentScore * this.weights.incident_history) +
+        (helpScore * this.weights.help_access) +
+        (sharedTimeScore * this.weights.time_factor) +
+        (roadScore * this.weights.road_condition) +
+        (commScore * this.weights.community_signal),
+        0, 100
+      ), 1);
+
+      // Build repair notices strictly from live nearby fixed complaints (within 300 m of THIS route)
+      const notices = [];
+      const seenNoticeCodes = new Set();
+      nearbyFixed.forEach(fc => {
+        if (fc.recalculated_at && !seenNoticeCodes.has(fc.complaint_code)) {
+          seenNoticeCodes.add(fc.complaint_code);
+          notices.push({
+            complaint_code: fc.complaint_code,
+            reason: `Complaint ${fc.complaint_code} (${fc.category.replace(/_/g, ' ')}) was verified Fixed on this route — its penalty was removed.`
+          });
+        }
+      });
+
+      return {
+        route_name: cand.route_name,
+        title: cand.title,
+        summary: cand.summary,
+        distance_km: cand.distance_km,
+        duration_minutes: cand.duration_minutes,
+        safety_score: safetyScore,
+        rating_label: safetyScore >= 75 ? 'Favorable Signals' : (safetyScore >= 55 ? 'Moderate Caution' : 'Multiple Active Concerns'),
+        rating_badge: safetyScore >= 75 ? 'safe' : (safetyScore >= 55 ? 'caution' : 'warning'),
+        coordinates: coords,
+        complaints: nearbyActive,
+        recalculation_notices: notices,
+        is_safer: false,
+        factors: {
+          lighting: { name: 'Lighting Quality', score: this.roundNum(lightingScore, 1), weight: '20%', desc: lightReasonParts.join('. ') + '.' },
+          crowd: { name: 'Crowd Activity', score: this.roundNum(crowdScore, 1), weight: '15%', desc: crowdDesc },
+          incident_history: { name: 'Incident-History Signal', score: incidentScore, weight: '25%', desc: incidentDesc },
+          help_access: { name: 'Proximity to Help Points', score: this.roundNum(helpScore, 1), weight: '15%', desc: helpDesc },
+          time_factor: { name: 'Time-Related Factor', score: sharedTimeScore, weight: '10%', desc: sharedTimeDesc },
+          road_condition: { name: 'Road Condition', score: this.roundNum(roadScore, 1), weight: '10%', desc: roadReasonParts.join('. ') + '.' },
+          community_signal: { name: 'Approved Community Reports', score: this.roundNum(commScore, 1), weight: '5%', desc: commDesc }
+        }
+      };
+    });
+
+    // Mark whichever route genuinely achieved the HIGHEST score as "Safer Route"
+    if (scored.length > 0) {
+      let bestIdx = 0;
+      for (let i = 1; i < scored.length; i++) {
+        if (scored[i].safety_score > scored[bestIdx].safety_score) {
+          bestIdx = i;
+        }
+      }
+      scored[bestIdx].is_safer = true;
+      scored[bestIdx].rating_label = 'Safer Route';
+    }
+
+    return scored;
   },
 
   getScoreClassification(score) {
@@ -116,3 +358,7 @@ const SafetyScore = {
   }
 };
 
+// Shared top-level alias so callers can use either SafetyScore.scoreRoutesUnbiased or scoreRoutesUnbiased
+function scoreRoutesUnbiased(candidates) {
+  return SafetyScore.scoreRoutesUnbiased(candidates);
+}

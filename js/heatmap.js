@@ -103,19 +103,30 @@ async function loadHeatmapData() {
     }
   }
 
-  // 3. Load Road Segments / Routes
+  // 3. Load Road Segments / Routes — scored with the SAME shared SafetyScore.scoreRoutesUnbiased() as route.html
   if (showRoutes) {
     try {
       const res = await API.get('php/get_routes.php');
-      res.data.routes.forEach(r => {
-        const color = (r.route_name === 'Route A') ? '#06b6d4' : '#f59e0b';
+      const storedRoutes = (res.data && res.data.routes) || [];
+      const scoredRoutes = await SafetyScore.scoreRoutesUnbiased(storedRoutes.map((r, i) => ({
+        route_name: r.route_name || (i === 0 ? 'Route A' : 'Route B'),
+        title: r.title || r.route_name,
+        summary: r.summary || 'Monitored Patna corridor',
+        distance_km: r.distance_km,
+        duration_minutes: r.duration_minutes,
+        coordinates: r.coordinates
+      })));
+
+      scoredRoutes.forEach(r => {
+        const color = r.is_safer ? '#06b6d4' : '#f59e0b';
         L.polyline(r.coordinates, {
           color: color,
-          weight: 6,
-          opacity: 0.8
+          weight: r.is_safer ? 6 : 5,
+          opacity: r.is_safer ? 0.9 : 0.8,
+          dashArray: r.is_safer ? null : '8, 8'
         }).addTo(roadSegmentsLayerGroup).bindPopup(`
-          <strong>${r.route_name}: ${r.title}</strong><br>
-          Safety Score: <strong>${r.safety_score}/100</strong>
+          <strong>${SafeCity.escape(r.route_name)}: ${SafeCity.escape(r.title)}</strong><br>
+          ${r.is_safer ? '<strong style="color:#10b981;">Safer Route</strong> &bull; ' : ''}Safety Score: <strong>${r.safety_score}/100</strong>
         `);
       });
     } catch (e) {

@@ -761,7 +761,8 @@ const API = {
       const name = String(b.name || '').trim();
       const email = String(b.email || '').trim().toLowerCase();
       const password = String(b.password || '');
-      const role = (b.role === 'officer') ? 'officer' : 'citizen';
+      // Public signup MUST always create a citizen account (ignore any supplied role)
+      const role = 'citizen';
 
       if (name.length < 2) {
         return { success: false, status: 422, message: 'Full name must be at least 2 characters.' };

@@ -19,7 +19,8 @@ $body = json_decode($rawBody, true) ?? $_POST;
 $name  = cleanInput($body['name'] ?? '');
 $email = filter_var(trim($body['email'] ?? ''), FILTER_VALIDATE_EMAIL);
 $password = $body['password'] ?? '';
-$role = in_array($body['role'] ?? '', ['citizen', 'officer'], true) ? $body['role'] : 'citizen';
+// Public signup MUST always create a citizen account (ignore any supplied role)
+$role = 'citizen';
 $phone = cleanInput($body['phone'] ?? '');
 $emergencyContactName  = cleanInput($body['emergency_contact_name'] ?? '');
 $emergencyContactPhone = cleanInput($body['emergency_contact_phone'] ?? '');
