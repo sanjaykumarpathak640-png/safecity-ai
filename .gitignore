@@ -1,4 +1,6 @@
 # SafeCity AI .gitignore
+php/config.php
+php/.csrf_secret
 safecity.sqlite
 uploads/complaints/*
 uploads/repairs/*
@@ -8,4 +10,3 @@ uploads/repairs/*
 test_shot.png
 .DS_Store
 Thumbs.db
-

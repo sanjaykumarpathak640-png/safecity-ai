@@ -1,7 +1,8 @@
 /**
- * SafeCity AI - Live Navigation, Real Geocoding & Explainable SafeRoute Engine
+ * SafeCity AI - Live Navigation, Real Geocoding & Unbiased SafeRoute Engine
  * Connects OpenStreetMap Nominatim, OSRM (Open Source Routing Machine),
- * and dynamic civic complaint buffer calculations with graceful local fallback.
+ * and transparent 7-factor scoring using real nearby complaints, safe places,
+ * and road ratings — with ZERO bias toward route order.
  */
 
 let routeMap = null;
@@ -24,9 +25,9 @@ function safeEscape(str) {
     .replace(/'/g, '&#039;');
 }
 
-// Coordinates state
-let originCoords = { lat: 12.9716, lng: 77.5946, label: 'Metro Central Station' };
-let destCoords = { lat: 12.9930, lng: 77.6200, label: 'Tech Innovation Hub' };
+// Default coordinates state: Patna, Bihar
+let originCoords = { lat: 25.6022, lng: 85.1376, label: 'Patna Junction' };
+let destCoords = { lat: 25.6196, lng: 85.1446, label: 'Gandhi Maidan, Patna' };
 let isMapPickMode = null; // 'origin' or 'destination'
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -89,9 +90,8 @@ function initRouteMap() {
   const mapEl = document.getElementById('route-map');
   if (!mapEl) return;
 
-  routeMap = SafeMap.create('route-map', [12.9820, 77.6070], 13);
+  routeMap = SafeMap.create('route-map', [25.6109, 85.1340], 13);
 
-  // Map Click Handler for Map-Pick Mode
   routeMap.on('click', async (e) => {
     if (isMapPickMode === 'origin') {
       originCoords = { lat: e.latlng.lat, lng: e.latlng.lng, label: `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}` };
@@ -125,7 +125,7 @@ function updateWaypointsOnMap() {
     const iconStart = SafeMap.createMarkerIcon('#10b981', 'fa-location-crosshairs');
     startMarker = L.marker([originCoords.lat, originCoords.lng], { icon: iconStart, draggable: true })
       .addTo(routeMap)
-      .bindPopup(`<strong>Starting Point:</strong><br>${originCoords.label}`);
+      .bindPopup(`<strong>Starting Point:</strong><br>${safeEscape(originCoords.label)}`);
 
     startMarker.on('dragend', (e) => {
       const pos = e.target.getLatLng();
@@ -139,7 +139,7 @@ function updateWaypointsOnMap() {
     const iconEnd = SafeMap.createMarkerIcon('#06b6d4', 'fa-flag-checkered');
     endMarker = L.marker([destCoords.lat, destCoords.lng], { icon: iconEnd, draggable: true })
       .addTo(routeMap)
-      .bindPopup(`<strong>Destination:</strong><br>${destCoords.label}`);
+      .bindPopup(`<strong>Destination:</strong><br>${safeEscape(destCoords.label)}`);
 
     endMarker.on('dragend', (e) => {
       const pos = e.target.getLatLng();
@@ -183,7 +183,7 @@ function initAutocomplete(inputId, dropdownId, onSelect) {
         dropdown.innerHTML = items.map(item => `
           <div class="autocomplete-item" data-lat="${item.lat}" data-lon="${item.lon}">
             <i class="fa-solid fa-map-pin" style="color: var(--accent-cyan); font-size: 0.9rem;"></i>
-            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.display_name}</span>
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${safeEscape(item.display_name)}</span>
           </div>
         `).join('');
 
@@ -197,7 +197,6 @@ function initAutocomplete(inputId, dropdownId, onSelect) {
         });
 
       } catch (e) {
-        // Fallback silently if offline or blocked
         dropdown.style.display = 'none';
       }
     }, 350);
@@ -232,7 +231,6 @@ function initFormEvents() {
     });
   }
 
-  // Use Current Location
   const locBtn = document.getElementById('btn-route-curr-loc');
   if (locBtn) {
     locBtn.addEventListener('click', async () => {
@@ -250,12 +248,11 @@ function initFormEvents() {
         SafeCity.showToast(err.message || 'GPS permission not granted.', 'error');
       } finally {
         locBtn.disabled = false;
-        locBtn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Current GPS';
+        locBtn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> GPS';
       }
     });
   }
 
-  // Map Pick Buttons
   const pickOriginBtn = document.getElementById('btn-pick-origin-map');
   if (pickOriginBtn) {
     pickOriginBtn.addEventListener('click', () => {
@@ -275,7 +272,7 @@ function initFormEvents() {
   }
 }
 
-// Central Route Comparison: Live OSRM with Dynamic Complaint Buffer & Fallback
+// Fetch live OSRM routes (with fallback to Patna seed corridors) and score them WITHOUT bias
 async function fetchAndCompareRoutes() {
   const compareBtn = document.getElementById('btn-compare');
   const statusBadge = document.getElementById('routing-status-badge');
@@ -287,7 +284,6 @@ async function fetchAndCompareRoutes() {
 
   let liveRoutes = null;
 
-  // 1. Attempt Live OSRM Driving Routing if coords exist
   if (originCoords && destCoords && typeof fetch !== 'undefined') {
     try {
       const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${originCoords.lng},${originCoords.lat};${destCoords.lng},${destCoords.lat}?overview=full&geometries=geojson&alternatives=true&steps=true`;
@@ -303,36 +299,44 @@ async function fetchAndCompareRoutes() {
         }
       }
     } catch (e) {
-      console.info('Live OSRM query unavailable, using verified local corridor engine:', e);
+      console.info('Live OSRM query unavailable, scoring Patna local corridors:', e);
     }
   }
 
   try {
-    // 2. If Live OSRM query succeeded, render live routes!
     if (liveRoutes && liveRoutes.length > 0) {
       renderRouteMap(liveRoutes);
       renderComparisonCards(liveRoutes);
       return;
     }
 
-    // 3. Fallback to Local PHP Engine with Seed Corridor
+    // Fallback: score Patna stored corridors with the exact same unbiased engine
     if (statusBadge) {
-      statusBadge.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Demonstration Corridor Active';
+      statusBadge.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Patna Demonstration Corridors Active';
       statusBadge.style.color = 'var(--accent-cyan-light)';
     }
 
     const res = await API.get('php/get_routes.php', {
-      origin: originCoords ? originCoords.label : 'Metro Central Station',
-      destination: destCoords ? destCoords.label : 'Tech Innovation Hub'
+      origin: originCoords ? originCoords.label : 'Patna Junction',
+      destination: destCoords ? destCoords.label : 'Gandhi Maidan, Patna'
     });
-    const routes = res.data.routes;
+    const storedRoutes = res.data.routes || [];
+    const scoredRoutes = await scoreRoutesUnbiased(storedRoutes.map((r, i) => ({
+      route_name: r.route_name || (i === 0 ? 'Route A' : 'Route B'),
+      title: r.title || r.route_name,
+      summary: r.summary || 'Monitored Patna corridor',
+      distance_km: r.distance_km,
+      duration_minutes: r.duration_minutes,
+      coordinates: r.coordinates,
+      recalculation_notices: r.recalculation_notices || []
+    })));
 
-    renderRouteMap(routes);
-    renderComparisonCards(routes);
+    renderRouteMap(scoredRoutes);
+    renderComparisonCards(scoredRoutes);
 
   } catch (err) {
     console.error('Route evaluation error:', err);
-    SafeCity.showToast('Route evaluation completed with demonstration corridor: ' + err.message, 'info');
+    SafeCity.showToast('Route evaluation error: ' + err.message, 'error');
   } finally {
     if (compareBtn) {
       compareBtn.disabled = false;
@@ -341,123 +345,292 @@ async function fetchAndCompareRoutes() {
   }
 }
 
-// Convert live OSRM GeoJSON routes into 7-factor explainable SafeCity routes
+// Convert OSRM GeoJSON routes into unbiased 7-factor SafeCity routes
 async function processOsrmRoutes(osrmRoutes) {
-  // Fetch active complaints from database to buffer against real routes
+  const candidates = osrmRoutes.slice(0, 2).map((r, idx) => ({
+    route_name: idx === 0 ? 'Route A' : 'Route B',
+    title: idx === 0 ? 'Corridor A (OSRM Live Path)' : 'Corridor B (Alternate Live Path)',
+    summary: `Live road path (${roundNum(r.distance / 1000, 2)} km, ~${Math.ceil(r.duration / 60)} mins)`,
+    distance_km: roundNum(r.distance / 1000, 2),
+    duration_minutes: Math.ceil(r.duration / 60),
+    coordinates: r.geometry.coordinates.map(pt => [pt[1], pt[0]])
+  }));
+
+  // If OSRM returns only 1 route, create a geometric parallel alternative
+  // and pass it through the EXACT SAME unbiased scoring formula (no forced penalty).
+  if (candidates.length === 1) {
+    const base = candidates[0];
+    const len = base.coordinates.length;
+    const altCoords = base.coordinates.map((pt, i) => {
+      if (i === 0 || i === len - 1) return [pt[0], pt[1]];
+      const wave = Math.sin((i / (len - 1)) * Math.PI);
+      return [pt[0] + wave * 0.0045, pt[1] - wave * 0.0045];
+    });
+    const altDist = roundNum(base.distance_km * 1.07, 2);
+    candidates.push({
+      route_name: 'Route B',
+      title: 'Corridor B (Alternate Parallel Path)',
+      summary: `Alternate corridor (${altDist} km, ~${base.duration_minutes + 2} mins)`,
+      distance_km: altDist,
+      duration_minutes: base.duration_minutes + 2,
+      coordinates: altCoords
+    });
+  }
+
+  return scoreRoutesUnbiased(candidates);
+}
+
+/**
+ * Unbiased 7-Factor Scoring Engine
+ * Identical formula and neutral defaults for EVERY route regardless of order.
+ */
+async function scoreRoutesUnbiased(candidates) {
   let complaints = [];
+  let places = [];
+  let ratings = [];
+  let storedRoutes = [];
+
   try {
-    const compRes = await API.get('php/get_complaints.php', { limit: 100 });
-    complaints = compRes.data.complaints || [];
+    const [compRes, placeRes, rateRes, routeRes] = await Promise.all([
+      API.get('php/get_complaints.php', { limit: 200 }).catch(() => ({ data: { complaints: [] } })),
+      API.get('php/get_places.php', { type: 'all' }).catch(() => ({ data: { places: [] } })),
+      API.get('php/get_ratings.php', { limit: 100 }).catch(() => ({ data: { reviews: [] } })),
+      API.get('php/get_routes.php').catch(() => ({ data: { routes: [] } }))
+    ]);
+    complaints = (compRes.data && compRes.data.complaints) || [];
+    places = (placeRes.data && placeRes.data.places) || [];
+    ratings = (rateRes.data && rateRes.data.reviews) || [];
+    storedRoutes = (routeRes.data && routeRes.data.routes) || [];
   } catch (e) {}
 
-  const processed = [];
+  // Time factor is IDENTICAL for all routes
+  const hour = new Date().getHours();
+  const isNight = (hour >= 20 || hour < 5);
+  const sharedTimeScore = isNight ? 55 : 85;
+  const sharedTimeDesc = isNight
+    ? `Nighttime window (${String(hour).padStart(2, '0')}:00) — lower visibility adjustment applied equally to all routes.`
+    : `Daytime/evening window (${String(hour).padStart(2, '0')}:00) — applied equally to all routes.`;
 
-  for (let idx = 0; idx < Math.min(2, osrmRoutes.length); idx++) {
-    const r = osrmRoutes[idx];
-    const isPrimary = (idx === 0);
-    const rName = isPrimary ? 'Route A' : 'Route B';
-    const distKm = roundNum(r.distance / 1000, 2);
-    const durMins = Math.ceil(r.duration / 60);
+  const scored = candidates.map(cand => {
+    const coords = cand.coordinates || [];
 
-    // OSRM coordinates are [lng, lat] -> convert to [lat, lng] for Leaflet
-    const coords = r.geometry.coordinates.map(pt => [pt[1], pt[0]]);
-
-    // Find complaints near this route (within ~150 meters)
-    const nearbyComplaints = [];
-    let lightDeficit = 0;
-    let roadDeficit = 0;
-
+    // 1. Gather active complaints within ~300 m of this route
+    const nearbyActive = [];
+    const nearbyFixed = [];
     complaints.forEach(c => {
-      if (c.latitude && c.longitude && c.status !== 'fixed') {
-        const minDist = minDistanceToRoute([c.latitude, c.longitude], coords);
-        if (minDist < 0.003) { // roughly within ~300 meters
-          nearbyComplaints.push(c);
-          if (c.category === 'broken_streetlight') lightDeficit += 18;
-          if (c.category === 'pothole' || c.category === 'damaged_footpath') roadDeficit += 16;
+      if (c.latitude === undefined || c.longitude === undefined) return;
+      const dist = API.pointToPolylineMeters(Number(c.latitude), Number(c.longitude), coords);
+      if (dist <= 300) {
+        if (c.status === 'fixed') {
+          nearbyFixed.push(c);
+        } else if (c.status !== 'rejected') {
+          nearbyActive.push(c);
         }
       }
     });
 
-    // Compute dynamic factors
-    const lightingScore = isPrimary ? Math.max(50, 90 - lightDeficit) : Math.max(35, 65 - lightDeficit);
-    const crowdScore = isPrimary ? 82 : 45;
-    const incidentScore = isPrimary ? Math.max(50, 88 - nearbyComplaints.length * 6) : Math.max(40, 68 - nearbyComplaints.length * 8);
-    const helpScore = isPrimary ? 90 : 55;
-    const timeScore = (new Date().getHours() >= 20 || new Date().getHours() <= 5) ? (isPrimary ? 78 : 50) : 90;
-    const roadScore = isPrimary ? Math.max(50, 86 - roadDeficit) : Math.max(35, 60 - roadDeficit);
-    const commScore = isPrimary ? 85 : 55;
+    // 2. Gather nearby road ratings within ~300 m
+    const nearbyRatings = ratings.filter(r => {
+      if (r.latitude === undefined || r.longitude === undefined) return false;
+      return API.pointToPolylineMeters(Number(r.latitude), Number(r.longitude), coords) <= 300;
+    });
 
-    const rawScore = (lightingScore * 0.20) +
-                     (crowdScore * 0.15) +
-                     (incidentScore * 0.25) +
-                     (helpScore * 0.15) +
-                     (timeScore * 0.10) +
-                     (roadScore * 0.10) +
-                     (commScore * 0.05);
+    // 3. Gather verified safe places within ~500 m, and find nearest safe place overall
+    const validHelpTypes = ['police', 'hospital', 'women_help', 'emergency_kiosk', 'metro'];
+    const helpPlaces = places.filter(p => p.latitude !== undefined && p.longitude !== undefined && validHelpTypes.includes(p.type));
+    const nearbyHelp = [];
+    let nearestPlace = null;
+    let nearestDist = Infinity;
 
-    const safetyScore = roundNum(Math.max(10, Math.min(100, rawScore)), 1);
+    helpPlaces.forEach(p => {
+      const d = API.pointToPolylineMeters(Number(p.latitude), Number(p.longitude), coords);
+      if (d < nearestDist) {
+        nearestDist = d;
+        nearestPlace = p;
+      }
+      if (d <= 500) {
+        nearbyHelp.push({ place: p, dist: Math.round(d) });
+      }
+    });
 
-    processed.push({
-      route_name: rName,
-      title: isPrimary ? 'Live Navigation: Optimal Road Corridor' : 'Live Navigation: Alternative Bypass',
-      summary: isPrimary ? `Main thoroughfare via active commercial roads (${distKm} km)` : `Alternative route with lighter traffic (${distKm} km)`,
-      distance_km: distKm,
-      duration_minutes: durMins,
+    // --- Factor: Lighting (20%) ---
+    const lightIssues = nearbyActive.filter(c => c.category === 'broken_streetlight' || c.category === 'poor_lighting');
+    let lightReportScore = 85;
+    lightIssues.forEach(c => {
+      const sev = Number(c.severity) || 3;
+      lightReportScore -= (10 + sev * 3); // 13..25 penalty per active outage
+    });
+    lightReportScore = clamp(lightReportScore, 10, 100);
+
+    const lightRatings = nearbyRatings.map(r => Number(r.lighting_rating)).filter(v => v >= 1 && v <= 5);
+    let lightingScore = lightReportScore;
+    let lightReasonParts = [];
+    if (lightIssues.length > 0) {
+      lightReasonParts.push(`${lightIssues.length} broken streetlight${lightIssues.length > 1 ? 's' : ''} reported on this route`);
+    } else {
+      lightReasonParts.push('No active streetlight outages reported within 300 m');
+    }
+    if (lightRatings.length > 0) {
+      const avgLight = lightRatings.reduce((a, b) => a + b, 0) / lightRatings.length;
+      const ratingScore = avgLight * 20;
+      lightingScore = roundNum(lightReportScore * 0.7 + ratingScore * 0.3, 1);
+      lightReasonParts.push(`Lighting rating ${roundNum(avgLight, 1)}/5 (${lightRatings.length} review${lightRatings.length > 1 ? 's' : ''})`);
+    }
+
+    // --- Factor: Road Condition (10%) ---
+    const roadIssues = nearbyActive.filter(c => ['pothole', 'damaged_footpath', 'waterlogging'].includes(c.category));
+    let roadReportScore = 85;
+    roadIssues.forEach(c => {
+      const sev = Number(c.severity) || 3;
+      roadReportScore -= (9 + sev * 3);
+    });
+    roadReportScore = clamp(roadReportScore, 10, 100);
+
+    const pavementRatings = nearbyRatings.map(r => Number(r.pavement_rating)).filter(v => v >= 1 && v <= 5);
+    let roadScore = roadReportScore;
+    let roadReasonParts = [];
+    if (roadIssues.length > 0) {
+      roadReasonParts.push(`${roadIssues.length} pothole/footpath/waterlogging report${roadIssues.length > 1 ? 's' : ''} within 300 m`);
+    } else {
+      roadReasonParts.push('No active road surface defects reported within 300 m');
+    }
+    if (pavementRatings.length > 0) {
+      const avgPav = pavementRatings.reduce((a, b) => a + b, 0) / pavementRatings.length;
+      const pavScore = avgPav * 20;
+      roadScore = roundNum(roadReportScore * 0.7 + pavScore * 0.3, 1);
+      roadReasonParts.push(`Pavement rating ${roundNum(avgPav, 1)}/5`);
+    }
+
+    // --- Factor: Incident History (25%) ---
+    let incidentScore = 90;
+    let totalSev = 0;
+    nearbyActive.forEach(c => {
+      const sev = Number(c.severity) || 3;
+      totalSev += sev;
+      incidentScore -= (4 + sev * 3.5);
+    });
+    incidentScore = roundNum(clamp(incidentScore, 10, 100), 1);
+    const incidentDesc = nearbyActive.length > 0
+      ? `${nearbyActive.length} active complaint${nearbyActive.length > 1 ? 's' : ''} (avg severity ${roundNum(totalSev / nearbyActive.length, 1)}/5) within 300 m.`
+      : 'No active civic complaints reported within 300 m of this route.';
+
+    // --- Factor: Help Access (15%) ---
+    let helpScore = 45;
+    let helpDesc = 'No verified safe places found nearby.';
+    if (nearestPlace) {
+      const distMeters = Math.round(nearestDist);
+      const distScore = distMeters <= 200 ? 85 : distMeters <= 500 ? 75 : distMeters <= 1000 ? 60 : distMeters <= 2000 ? 45 : 30;
+      helpScore = clamp(Math.max(distScore, 45) + nearbyHelp.length * 8, 25, 100);
+      if (nearbyHelp.length > 0) {
+        helpDesc = `${nearestPlace.name} ${distMeters} m away (${nearbyHelp.length} verified help point${nearbyHelp.length > 1 ? 's' : ''} within 500 m).`;
+      } else {
+        helpDesc = `Nearest verified help point: ${nearestPlace.name} (${distMeters} m away).`;
+      }
+    }
+
+    // --- Factor: Crowd Activity (15%) — neutral 60 when no footfall ratings exist ---
+    const footfallRatings = nearbyRatings.map(r => Number(r.footfall_rating || r.crowd_rating)).filter(v => v >= 1 && v <= 5);
+    let crowdScore = 60;
+    let crowdDesc = 'Neutral baseline (60/100) — no footfall ratings near this route yet.';
+    if (footfallRatings.length > 0) {
+      const avgFootfall = footfallRatings.reduce((a, b) => a + b, 0) / footfallRatings.length;
+      crowdScore = roundNum(avgFootfall * 20, 1);
+      crowdDesc = `Footfall rating ${roundNum(avgFootfall, 1)}/5 from ${footfallRatings.length} nearby rating${footfallRatings.length > 1 ? 's' : ''}.`;
+    }
+
+    // --- Factor: Community Signal (5%) — neutral 60 when no ratings exist ---
+    const starRatings = nearbyRatings.map(r => Number(r.rating)).filter(v => v >= 1 && v <= 5);
+    let commScore = 60;
+    let commDesc = 'Neutral baseline (60/100) — no community star ratings near this route yet.';
+    if (starRatings.length > 0) {
+      const avgStar = starRatings.reduce((a, b) => a + b, 0) / starRatings.length;
+      commScore = roundNum(avgStar * 20, 1);
+      commDesc = `Average ${roundNum(avgStar, 1)}/5 stars from ${starRatings.length} nearby citizen rating${starRatings.length > 1 ? 's' : ''}.`;
+    }
+
+    // Exact 7-factor weighted sum
+    const safetyScore = roundNum(clamp(
+      (lightingScore * 0.20) +
+      (crowdScore * 0.15) +
+      (incidentScore * 0.25) +
+      (helpScore * 0.15) +
+      (sharedTimeScore * 0.10) +
+      (roadScore * 0.10) +
+      (commScore * 0.05),
+      0, 100
+    ), 1);
+
+    // Collect any verified-repair recalculation notices for fixed complaints on this route
+    const notices = [];
+    const seenNoticeCodes = new Set();
+
+    // From stored routes (populated by update_status.php fallback)
+    const matchingStored = storedRoutes.find(sr => sr.route_name === cand.route_name);
+    if (matchingStored && Array.isArray(matchingStored.recalculation_notices)) {
+      matchingStored.recalculation_notices.forEach(n => {
+        if (n && n.complaint_code && !seenNoticeCodes.has(n.complaint_code)) {
+          // Only attach if the fixed complaint actually lies within ~500 m of this route
+          const fc = nearbyFixed.find(f => f.complaint_code === n.complaint_code);
+          if (fc || API.pointToPolylineMeters(Number(cand.coordinates[0][0]), Number(cand.coordinates[0][1]), matchingStored.coordinates) < 600) {
+            seenNoticeCodes.add(n.complaint_code);
+            notices.push(n);
+          }
+        }
+      });
+    }
+    // Also surface any nearby fixed complaints directly
+    nearbyFixed.forEach(fc => {
+      if (fc.recalculated_at && !seenNoticeCodes.has(fc.complaint_code)) {
+        seenNoticeCodes.add(fc.complaint_code);
+        notices.push({
+          complaint_code: fc.complaint_code,
+          reason: `Complaint ${fc.complaint_code} (${fc.category.replace(/_/g, ' ')}) was verified Fixed on this route — penalty removed from safety score.`
+        });
+      }
+    });
+
+    return {
+      route_name: cand.route_name,
+      title: cand.title,
+      summary: cand.summary,
+      distance_km: cand.distance_km,
+      duration_minutes: cand.duration_minutes,
       safety_score: safetyScore,
-      rating_label: safetyScore >= 80 ? 'Optimal Recommended Route' : (safetyScore >= 60 ? 'Moderate Caution' : 'Multiple Active Concerns'),
-      rating_badge: safetyScore >= 80 ? 'safe' : (safetyScore >= 60 ? 'caution' : 'warning'),
+      rating_label: safetyScore >= 75 ? 'Favorable Signals' : (safetyScore >= 55 ? 'Moderate Caution' : 'Multiple Active Concerns'),
+      rating_badge: safetyScore >= 75 ? 'safe' : (safetyScore >= 55 ? 'caution' : 'warning'),
       coordinates: coords,
-      complaints: nearbyComplaints,
+      complaints: nearbyActive,
+      recalculation_notices: notices,
+      is_safer: false,
       factors: {
-        lighting: { name: 'Lighting Quality', score: roundNum(lightingScore, 1), weight: '20%', desc: 'Real-time illumination fixtures and absence of active blackout reports.' },
-        crowd: { name: 'Crowd Activity', score: roundNum(crowdScore, 1), weight: '15%', desc: 'Pedestrian flow and commercial store presence.' },
-        incident_history: { name: 'Incident-History Signal', score: roundNum(incidentScore, 1), weight: '25%', desc: 'Active civic defects within route corridor buffer.' },
-        help_access: { name: 'Proximity to Help Points', score: roundNum(helpScore, 1), weight: '15%', desc: 'Access to verified police stations and emergency hospitals.' },
-        time_factor: { name: 'Time-Related Factor', score: roundNum(timeScore, 1), weight: '10%', desc: 'Current hour safety variance (daylight vs night).' },
-        road_condition: { name: 'Road Condition', score: roundNum(roadScore, 1), weight: '10%', desc: 'Pavement smoothness and absence of deep potholes.' },
-        community_signal: { name: 'Approved Community Reports', score: roundNum(commScore, 1), weight: '5%', desc: 'Citizen star ratings and community feedback.' }
+        lighting: { name: 'Lighting Quality', score: roundNum(lightingScore, 1), weight: '20%', desc: lightReasonParts.join('. ') + '.' },
+        crowd: { name: 'Crowd Activity', score: roundNum(crowdScore, 1), weight: '15%', desc: crowdDesc },
+        incident_history: { name: 'Incident-History Signal', score: incidentScore, weight: '25%', desc: incidentDesc },
+        help_access: { name: 'Proximity to Help Points', score: roundNum(helpScore, 1), weight: '15%', desc: helpDesc },
+        time_factor: { name: 'Time-Related Factor', score: sharedTimeScore, weight: '10%', desc: sharedTimeDesc },
+        road_condition: { name: 'Road Condition', score: roundNum(roadScore, 1), weight: '10%', desc: roadReasonParts.join('. ') + '.' },
+        community_signal: { name: 'Approved Community Reports', score: roundNum(commScore, 1), weight: '5%', desc: commDesc }
       }
-    });
+    };
+  });
+
+  // Mark whichever route genuinely achieved the HIGHEST score as "Safer Route"
+  if (scored.length > 0) {
+    let bestIdx = 0;
+    for (let i = 1; i < scored.length; i++) {
+      if (scored[i].safety_score > scored[bestIdx].safety_score) {
+        bestIdx = i;
+      }
+    }
+    scored[bestIdx].is_safer = true;
+    scored[bestIdx].rating_label = 'Safer Route';
   }
 
-  // If only 1 live route returned, generate second realistic alternative
-  if (processed.length === 1) {
-    const base = processed[0];
-    const altCoords = base.coordinates.map((pt, i) => [pt[0] + (i % 2 === 0 ? 0.0015 : -0.0015), pt[1] + (i % 3 === 0 ? 0.002 : -0.001)]);
-    processed.push({
-      route_name: 'Route B',
-      title: 'Live Navigation: Secondary Alternative Link',
-      summary: `Secondary connector corridor (${roundNum(base.distance_km * 1.08, 2)} km)`,
-      distance_km: roundNum(base.distance_km * 1.08, 2),
-      duration_minutes: base.duration_minutes + 3,
-      safety_score: roundNum(Math.max(30, base.safety_score - 24), 1),
-      rating_label: 'Moderate Caution',
-      rating_badge: 'caution',
-      coordinates: altCoords,
-      complaints: base.complaints,
-      factors: {
-        lighting: { name: 'Lighting Quality', score: roundNum(base.factors.lighting.score - 28, 1), weight: '20%', desc: 'Secondary road with intermittent lighting fixtures.' },
-        crowd: { name: 'Crowd Activity', score: 48, weight: '15%', desc: 'Lighter pedestrian activity.' },
-        incident_history: { name: 'Incident-History Signal', score: roundNum(base.factors.incident_history.score - 15, 1), weight: '25%', desc: 'Historical safety index.' },
-        help_access: { name: 'Proximity to Help Points', score: 58, weight: '15%', desc: 'Moderate distance to nearest station.' },
-        time_factor: { name: 'Time-Related Factor', score: base.factors.time_factor.score, weight: '10%', desc: 'Temporal variance.' },
-        road_condition: { name: 'Road Condition', score: roundNum(base.factors.road_condition.score - 22, 1), weight: '10%', desc: 'Narrower bypass.' },
-        community_signal: { name: 'Approved Community Reports', score: 55, weight: '5%', desc: 'Community assessments.' }
-      }
-    });
-  }
-
-  return processed;
+  return scored;
 }
 
-// Distance approximation from point to polyline
-function minDistanceToRoute(point, polyline) {
-  let minD = 999;
-  for (let i = 0; i < polyline.length; i += 3) {
-    const d = Math.hypot(point[0] - polyline[i][0], point[1] - polyline[i][1]);
-    if (d < minD) minD = d;
-  }
-  return minD;
+function clamp(val, min, max) {
+  return Math.max(min, Math.min(max, val));
 }
 
 function roundNum(num, dec) {
@@ -478,20 +651,21 @@ function renderRouteMap(routes) {
 
   const bounds = L.latLngBounds();
 
-  // Route A: Cyan solid line (Optimal Recommended)
+  // Style dynamically: the genuinely safer route gets bold cyan solid line
   if (routeA && routeA.coordinates && routeA.coordinates.length) {
     polylineRouteA = L.polyline(routeA.coordinates, {
-      color: '#06b6d4',
-      weight: 6,
-      opacity: 0.95,
+      color: routeA.is_safer ? '#06b6d4' : '#f59e0b',
+      weight: routeA.is_safer ? 6 : 5,
+      opacity: routeA.is_safer ? 0.95 : 0.85,
+      dashArray: routeA.is_safer ? null : '8, 8',
       lineCap: 'round',
       lineJoin: 'round'
     }).addTo(routeMap);
 
     polylineRouteA.bindPopup(`
       <div style="font-family: var(--font-sans); font-size: 13px;">
-        <strong style="color: #06b6d4;">${routeA.route_name}: ${routeA.title}</strong><br>
-        Safety Score: <strong style="color: #10b981;">${routeA.safety_score}/100</strong><br>
+        <strong style="color: ${routeA.is_safer ? '#06b6d4' : '#f59e0b'};">${safeEscape(routeA.route_name)}: ${routeA.is_safer ? 'Safer Route' : 'Alternate'}</strong><br>
+        Safety Score: <strong>${routeA.safety_score}/100</strong><br>
         Distance: ${routeA.distance_km} km &bull; Est. ${routeA.duration_minutes} mins
       </div>
     `);
@@ -503,25 +677,24 @@ function renderRouteMap(routes) {
         const icon = SafeMap.createMarkerIcon(SafeMap.getCategoryColor(c.category), SafeMap.getCategoryIcon(c.category));
         const m = L.marker([c.latitude, c.longitude], { icon })
           .addTo(routeMap)
-          .bindPopup(`<strong>${safeEscape(c.title)}</strong><br>Status: ${c.status}`);
+          .bindPopup(`<strong>${safeEscape(c.title)}</strong><br>Severity: ${c.severity}/5 &bull; Status: ${safeEscape(c.status)}`);
         complaintMarkers.push(m);
       });
     }
   }
 
-  // Route B: Amber dashed line (Secondary Corridor)
   if (routeB && routeB.coordinates && routeB.coordinates.length) {
     polylineRouteB = L.polyline(routeB.coordinates, {
-      color: '#f59e0b',
-      weight: 5,
-      opacity: 0.88,
-      dashArray: '8, 8',
+      color: routeB.is_safer ? '#06b6d4' : '#f59e0b',
+      weight: routeB.is_safer ? 6 : 5,
+      opacity: routeB.is_safer ? 0.95 : 0.85,
+      dashArray: routeB.is_safer ? null : '8, 8',
       lineCap: 'round'
     }).addTo(routeMap);
 
     polylineRouteB.bindPopup(`
       <div style="font-family: var(--font-sans); font-size: 13px;">
-        <strong style="color: #f59e0b;">${routeB.route_name}: ${routeB.title}</strong><br>
+        <strong style="color: ${routeB.is_safer ? '#06b6d4' : '#f59e0b'};">${safeEscape(routeB.route_name)}: ${routeB.is_safer ? 'Safer Route' : 'Alternate'}</strong><br>
         Safety Score: <strong>${routeB.safety_score}/100</strong><br>
         Distance: ${routeB.distance_km} km &bull; Est. ${routeB.duration_minutes} mins
       </div>
@@ -534,7 +707,7 @@ function renderRouteMap(routes) {
         const icon = SafeMap.createMarkerIcon(SafeMap.getCategoryColor(c.category), SafeMap.getCategoryIcon(c.category));
         const m = L.marker([c.latitude, c.longitude], { icon })
           .addTo(routeMap)
-          .bindPopup(`<strong>${safeEscape(c.title)}</strong><br>Status: ${c.status}`);
+          .bindPopup(`<strong>${safeEscape(c.title)}</strong><br>Severity: ${c.severity}/5 &bull; Status: ${safeEscape(c.status)}`);
         complaintMarkers.push(m);
       });
     }
@@ -554,8 +727,8 @@ function renderComparisonCards(routes) {
   let html = '';
 
   routes.forEach(r => {
-    const isRecommended = r.safety_score >= 80;
-    const scoreClass = isRecommended ? 'safe' : (r.safety_score >= 60 ? 'caution' : 'warning');
+    const isSafer = !!r.is_safer;
+    const scoreClass = r.safety_score >= 75 ? 'safe' : (r.safety_score >= 55 ? 'caution' : 'warning');
 
     let noticeHtml = '';
     if (r.recalculation_notices && r.recalculation_notices.length > 0) {
@@ -569,16 +742,16 @@ function renderComparisonCards(routes) {
     }
 
     html += `
-      <div class="card" style="border: 1px solid ${isRecommended ? 'var(--border-highlight)' : 'var(--border-color)'};">
+      <div class="card" style="border: 1px solid ${isSafer ? 'var(--border-highlight)' : 'var(--border-color)'};">
         ${noticeHtml}
         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem;">
           <div>
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <span class="badge ${isRecommended ? 'badge-fixed' : 'badge-progress'}">${r.route_name}</span>
-              ${isRecommended ? '<span class="badge badge-fixed"><i class="fa-solid fa-shield-heart"></i> Recommended</span>' : ''}
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+              <span class="badge ${isSafer ? 'badge-fixed' : 'badge-progress'}">${safeEscape(r.route_name)}</span>
+              ${isSafer ? '<span class="badge badge-fixed"><i class="fa-solid fa-shield-heart"></i> Safer Route</span>' : '<span class="badge badge-medium">Alternate</span>'}
             </div>
-            <h3 style="font-size: 1.3rem; font-weight: 700; margin-top: 0.4rem;">${r.title}</h3>
-            <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.2rem;">${r.summary}</p>
+            <h3 style="font-size: 1.3rem; font-weight: 700; margin-top: 0.4rem;">${safeEscape(r.title)}</h3>
+            <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.2rem;">${safeEscape(r.summary)}</p>
           </div>
           
           <div class="score-circle ${scoreClass}">
@@ -590,7 +763,7 @@ function renderComparisonCards(routes) {
         <div style="display: flex; gap: 1.5rem; padding: 0.95rem 0; border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); margin-bottom: 1.35rem; font-size: 0.925rem; flex-wrap: wrap;">
           <div><i class="fa-solid fa-road" style="color: var(--accent-cyan-light);"></i> Distance: <strong>${r.distance_km} km</strong></div>
           <div><i class="fa-solid fa-clock" style="color: var(--accent-cyan-light);"></i> Duration: <strong>~${r.duration_minutes} mins</strong></div>
-          <div><i class="fa-solid fa-triangle-exclamation" style="color: var(--color-caution);"></i> Active Issues: <strong>${r.complaints ? r.complaints.length : 0}</strong></div>
+          <div><i class="fa-solid fa-triangle-exclamation" style="color: var(--color-caution);"></i> Active Issues (300 m): <strong>${r.complaints ? r.complaints.length : 0}</strong></div>
         </div>
 
         <h4 style="font-size: 0.95rem; margin-bottom: 0.85rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.45rem;">
@@ -599,8 +772,8 @@ function renderComparisonCards(routes) {
         <div id="factors-${r.route_name.replace(/\s+/g, '-')}"></div>
 
         <div style="margin-top: 1.5rem;">
-          <button onclick="startJourneyWithRoute('${r.route_name}', ${r.safety_score})" class="btn ${isRecommended ? 'btn-primary' : 'btn-secondary'}" style="width: 100%;">
-            <i class="fa-solid fa-paper-plane"></i> Start Safe Journey on ${r.route_name}
+          <button onclick="startJourneyWithRoute('${safeEscape(r.route_name)}', ${r.safety_score})" class="btn ${isSafer ? 'btn-primary' : 'btn-secondary'}" style="width: 100%;">
+            <i class="fa-solid fa-paper-plane"></i> Start Safe Journey on ${safeEscape(r.route_name)}
           </button>
         </div>
       </div>
@@ -616,8 +789,8 @@ function renderComparisonCards(routes) {
 }
 
 function startJourneyWithRoute(routeName, score) {
-  const origin = document.getElementById('route-origin')?.value.trim() || 'Origin Location';
-  const dest = document.getElementById('route-destination')?.value.trim() || 'Destination Location';
+  const origin = document.getElementById('route-origin')?.value.trim() || 'Patna Junction';
+  const dest = document.getElementById('route-destination')?.value.trim() || 'Gandhi Maidan, Patna';
   
   sessionStorage.setItem('pending_journey', JSON.stringify({
     route: routeName,

@@ -59,13 +59,13 @@ async function lookupComplaint(code) {
           <div style="font-size: 3rem; color: var(--color-danger); margin-bottom: 1rem;">
             <i class="fa-solid fa-triangle-exclamation"></i>
           </div>
-          <h3 style="font-size: 1.35rem; margin-bottom: 0.5rem;">Complaint Record Not Found</h3>
+          <h3 style="font-size: 1.35rem; margin-bottom: 0.5rem;">No Complaint Found</h3>
           <p style="color: var(--text-secondary); max-width: 480px; margin: 0 auto 1.5rem;">
-            ${SafeCity.escape(err.message || 'No civic record matches this reference number. Please check the ID or try a demo complaint code like SC-2026-1001.')}
+            ${SafeCity.escape(err.message || 'No complaint found with this tracking code.')}
           </p>
-          <div style="display: flex; justify-content: center; gap: 0.5rem;">
-            <button onclick="lookupComplaint('SC-2026-1001')" class="btn btn-outline btn-sm">Try SC-2026-1001 (Pothole)</button>
-            <button onclick="lookupComplaint('SC-2026-1002')" class="btn btn-outline btn-sm">Try SC-2026-1002 (Streetlight)</button>
+          <div style="display: flex; justify-content: center; gap: 0.5rem; flex-wrap: wrap;">
+            <button onclick="lookupComplaint('SC-2026-1001')" class="btn btn-outline btn-sm">Try SC-2026-1001 (Boring Rd Pothole)</button>
+            <button onclick="lookupComplaint('SC-2026-1002')" class="btn btn-outline btn-sm">Try SC-2026-1002 (Bailey Rd Streetlight)</button>
             <button onclick="lookupComplaint('SC-2026-1004')" class="btn btn-outline btn-sm">Try SC-2026-1004 (Fixed)</button>
           </div>
         </div>
@@ -108,7 +108,7 @@ function renderComplaintTracking(c) {
                 <div style="font-size: 0.75rem; color: var(--color-safe); font-weight: 600; margin-bottom: 0.25rem;">
                   <i class="fa-solid fa-camera"></i> Verified Repair Evidence Attached:
                 </div>
-                <img src="${item.evidence_photo}" alt="Repair Evidence" style="max-width: 200px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); cursor: pointer;" onclick="window.open('${item.evidence_photo}', '_blank')">
+                <img src="${SafeCity.escape(item.evidence_photo)}" alt="Repair Evidence" style="max-width: 240px; border-radius: var(--radius-sm); border: 1px solid var(--color-safe);">
               </div>
             ` : ''}
           </div>
@@ -191,7 +191,15 @@ function renderComplaintTracking(c) {
           ${c.photo_path ? `
             <div style="margin-top: 1.25rem;">
               <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-camera"></i> Submitted Problem Photograph</h4>
-              <img src="${c.photo_path}" alt="Issue Photograph" style="max-width: 100%; height: auto; max-height: 260px; border-radius: var(--radius-md); border: 1px solid var(--border-color); object-fit: cover;">
+              <img src="${SafeCity.escape(c.photo_path)}" alt="Issue Photograph" style="max-width: 100%; height: auto; max-height: 260px; border-radius: var(--radius-md); border: 1px solid var(--border-color); object-fit: cover;">
+            </div>
+          ` : ''}
+
+          ${c.repair_evidence_photo ? `
+            <div style="margin-top: 1.25rem;">
+              <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem; color: var(--color-safe);"><i class="fa-solid fa-circle-check"></i> Verified Repair Photograph</h4>
+              <img src="${SafeCity.escape(c.repair_evidence_photo)}" alt="Verified Repair Photograph" style="max-width: 100%; height: auto; max-height: 260px; border-radius: var(--radius-md); border: 1px solid var(--color-safe); object-fit: cover;">
+              ${c.repair_notes ? `<p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.4rem;">${SafeCity.escape(c.repair_notes)}</p>` : ''}
             </div>
           ` : ''}
         </div>

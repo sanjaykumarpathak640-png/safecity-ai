@@ -530,8 +530,8 @@
         console.warn('Stats fetch notice:', e);
       }
 
-      // 2. Initialize preview map
-      const homeMap = SafeMap.create('home-map', [12.9780, 77.6070], 13);
+      // 2. Initialize preview map (Patna, Bihar)
+      const homeMap = SafeMap.create('home-map', [25.6068, 85.1376], 13);
       if (homeMap) {
         try {
           const compRes = await API.get('php/get_complaints.php', { limit: 10 });

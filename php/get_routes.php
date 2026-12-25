@@ -8,8 +8,8 @@ require_once __DIR__ . '/helpers.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-$origin = cleanInput($_GET['origin'] ?? 'Metro Central Station');
-$destination = cleanInput($_GET['destination'] ?? 'Tech Innovation Hub');
+$origin = cleanInput($_GET['origin'] ?? 'Patna Junction');
+$destination = cleanInput($_GET['destination'] ?? 'Gandhi Maidan, Patna');
 
 try {
     $db = getDB();
@@ -140,8 +140,8 @@ try {
 
         $processedRoutes[] = [
             'route_name'       => $rName,
-            'title'            => ($rName === 'Route A') ? 'Commercial Transit Corridor (Well-Lit)' : 'Alternative Old Bypass Link',
-            'summary'          => ($rName === 'Route A') ? 'Via Commercial Boulevard with high street lighting and CCTV coverage' : 'Via Secondary Industrial Corridor with fewer pedestrian zones',
+            'title'            => ($rName === 'Route A') ? 'Fraser Road Corridor (Patna Junction → Gandhi Maidan)' : 'Bailey Road / Boring Road Link (Patna Junction → Gandhi Maidan)',
+            'summary'          => ($rName === 'Route A') ? 'Via Dakbunglow Crossing, Kotwali Thana & Maurya Lok' : 'Via Income Tax Golambar & Boring Road Crossing',
             'distance_km'      => round($totalDist, 2),
             'duration_minutes' => $durationMinutes,
             'safety_score'     => $overallScore,

@@ -18,7 +18,7 @@ function initHeatmap() {
   const mapEl = document.getElementById('safety-heatmap');
   if (!mapEl) return;
 
-  heatmap = SafeMap.create('safety-heatmap', [12.9780, 77.6070], 13);
+  heatmap = SafeMap.create('safety-heatmap', [25.6068, 85.1376], 13);
   complaintLayerGroup = L.layerGroup().addTo(heatmap);
   placesLayerGroup = L.layerGroup().addTo(heatmap);
   roadSegmentsLayerGroup = L.layerGroup().addTo(heatmap);

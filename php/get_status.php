@@ -50,7 +50,7 @@ try {
     $complaint = $stmt->fetch();
 
     if (!$complaint) {
-        jsonError("No complaint record found matching tracking reference '$code'. Please verify the ID and try again.", 404);
+        jsonError("No complaint found with this tracking code ($code). Please verify the ID and try again.", 404);
     }
 
     // Fetch public timeline history (strictly scrub private notes or internal officer IDs)

@@ -45,8 +45,8 @@ function initReportMap() {
   const mapEl = document.getElementById('report-map');
   if (!mapEl) return;
 
-  const defaultCoords = [12.9738, 77.6055];
-  reportMap = SafeMap.create('report-map', defaultCoords, 14);
+  const defaultCoords = [25.6068, 85.1258]; // Patna (Bailey Road)
+  reportMap = SafeMap.create('report-map', defaultCoords, 13);
 
   const markerIcon = SafeMap.createMarkerIcon('#ef4444', 'fa-triangle-exclamation');
   reportMarker = L.marker(defaultCoords, {
@@ -346,55 +346,24 @@ function initFormSubmit() {
 
     const formData = new FormData(form);
 
+    // Resize uploaded photo to max 800px JPEG (quality 0.7) for fast static mode persistence
+    const photoInput = document.getElementById('complaint-photo');
+    if (photoInput && photoInput.files && photoInput.files[0]) {
+      try {
+        const resizedDataUrl = await API.resizeImageToDataUrl(photoInput.files[0], 800, 0.7);
+        if (resizedDataUrl) {
+          formData.append('photo_data_url', resizedDataUrl);
+        }
+      } catch (imgErr) {
+        console.warn('Photo resize fallback:', imgErr);
+      }
+    }
+
     try {
       const res = await API.post('php/save_complaint.php', formData);
       const data = res.data;
 
-      // Extract field values for instant client-side dashboard sync
-      const catVal = form.elements['category']?.value || 'other';
-      const titleVal = form.elements['title']?.value || 'Civic Issue';
-      const descVal = form.elements['description']?.value || '';
-      const latVal = parseFloat(form.elements['latitude']?.value || '12.9738');
-      const lngVal = parseFloat(form.elements['longitude']?.value || '77.6055');
-      const addrVal = form.elements['address']?.value || 'Reported Location';
-      const sevVal = parseInt(form.elements['severity']?.value || '3', 10);
-
-      const newRecord = {
-        id: data.complaint_id || Date.now(),
-        complaint_code: data.complaint_code,
-        category: catVal,
-        title: titleVal,
-        description: descVal,
-        latitude: latVal,
-        longitude: lngVal,
-        address: addrVal,
-        severity: sevVal,
-        priority_score: data.priority_score || (sevVal * 18),
-        priority_level: data.priority_level || (sevVal >= 4 ? 'High' : (sevVal === 3 ? 'Medium' : 'Low')),
-        status: 'pending',
-        department: data.department || 'Roads & Infrastructure',
-        created_at: new Date().toISOString()
-      };
-
-      // 1. Mirror into safecity_my_complaints (for Citizen Dashboard)
-      try {
-        const myComplaints = JSON.parse(localStorage.getItem('safecity_my_complaints') || '[]');
-        myComplaints.unshift(newRecord);
-        localStorage.setItem('safecity_my_complaints', JSON.stringify(myComplaints));
-      } catch (err) {
-        console.warn('Local storage mirror error:', err);
-      }
-
-      // 2. Mirror into safecity_complaints (for Heatmap and Officer feeds)
-      try {
-        const allComplaints = JSON.parse(localStorage.getItem('safecity_complaints') || '[]');
-        allComplaints.unshift(newRecord);
-        localStorage.setItem('safecity_complaints', JSON.stringify(allComplaints));
-      } catch (err) {
-        console.warn('Local storage all complaints error:', err);
-      }
-
-      // Render success screen with tracking link
+      // Render success screen with tracking link (single source of truth already updated in API.js)
       const container = document.getElementById('report-container');
       if (container) {
         container.innerHTML = `
@@ -404,23 +373,28 @@ function initFormSubmit() {
             </div>
             <h2 style="font-size: 1.75rem; margin-bottom: 0.5rem;">Complaint Successfully Registered!</h2>
             <p style="color: var(--text-secondary); max-width: 520px; margin: 0 auto 1.5rem;">
-              Your report has been logged into the municipal database and prioritized for verification.
+              Your report has been logged with your geotag and photo evidence for municipal review.
             </p>
             <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; max-width: 420px; margin: 0 auto 2rem;">
               <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Your Tracking Code</div>
               <div style="font-size: 2rem; font-family: var(--font-mono); font-weight: 800; color: var(--accent-cyan); letter-spacing: 0.05em; margin: 0.25rem 0;">
-                ${data.complaint_code}
+                ${SafeCity.escape(data.complaint_code)}
               </div>
               <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.5rem;">
                 <span class="badge badge-pending">Status: Pending</span>
                 <span class="badge badge-medium">Priority: ${data.priority_score || 55}/100</span>
               </div>
             </div>
+            ${data.photo_path ? `
+              <div style="margin: 0 auto 1.5rem; max-width: 300px;">
+                <img src="${SafeCity.escape(data.photo_path)}" alt="Uploaded evidence" style="width: 100%; max-height: 180px; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+              </div>
+            ` : ''}
             <div style="display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
               <a href="dashboard.html" class="btn btn-primary btn-lg">
                 <i class="fa-solid fa-gauge"></i> View on My Dashboard
               </a>
-              <a href="track.html?code=${data.complaint_code}" class="btn btn-secondary btn-lg">
+              <a href="track.html?code=${encodeURIComponent(data.complaint_code)}" class="btn btn-secondary btn-lg">
                 <i class="fa-solid fa-magnifying-glass-location"></i> Track Status
               </a>
               <a href="report.html" class="btn btn-outline btn-lg">

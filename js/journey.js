@@ -15,8 +15,8 @@ async function initJourneyMonitor() {
   const scoreParam = parseFloat(urlParams.get('score')) || 85.8;
 
   // Retrieve pending journey info if stored
-  let origin = 'Metro Central Station';
-  let dest = 'Tech Innovation Hub';
+  let origin = 'Patna Junction';
+  let dest = 'Gandhi Maidan, Patna';
   const pending = sessionStorage.getItem('pending_journey');
   if (pending) {
     try {

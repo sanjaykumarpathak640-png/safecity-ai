@@ -1,7 +1,7 @@
 <?php
 /**
  * SafeCity AI - Configuration File Template
- * Copy this file to config.php and update with your local environment settings.
+ * Copy this file to php/config.php and update with your local environment settings.
  */
 
 // Application Settings
@@ -12,7 +12,7 @@ define('APP_TIMEZONE', 'Asia/Kolkata');
 // Database Configuration
 // SafeCity supports MySQL (recommended for production/XAMPP)
 // and SQLite (zero-config local portable fallback).
-define('DB_DRIVER', 'mysql'); // 'mysql' or 'sqlite'
+define('DB_DRIVER', 'auto'); // 'auto', 'mysql', or 'sqlite'
 define('DB_HOST', '127.0.0.1');
 define('DB_PORT', 3306);
 define('DB_NAME', 'safecity');
@@ -36,8 +36,21 @@ define('GEMINI_API_KEY', getenv('GEMINI_API_KEY') ?: '');
 // Session & Security Settings
 define('SESSION_NAME', 'SAFECITY_SESSID');
 define('SESSION_LIFETIME', 86400); // 24 hours
-define('CSRF_SECRET', 'safecity_secure_random_key_2026_change_in_prod');
+
+// Load CSRF secret from environment or generate a random local secret on first run
+$__csrfSecret = getenv('CSRF_SECRET') ?: '';
+if ($__csrfSecret === '') {
+    $__secretFile = __DIR__ . '/.csrf_secret';
+    if (is_readable($__secretFile)) {
+        $__csrfSecret = trim((string)file_get_contents($__secretFile));
+    }
+    if ($__csrfSecret === '') {
+        $__csrfSecret = bin2hex(random_bytes(32));
+        @file_put_contents($__secretFile, $__csrfSecret, LOCK_EX);
+    }
+}
+define('CSRF_SECRET', $__csrfSecret);
+unset($__csrfSecret, $__secretFile);
 
 // Set default timezone
 date_default_timezone_set(APP_TIMEZONE);
-

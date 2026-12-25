@@ -59,13 +59,14 @@ const Auth = {
   },
 
   requireAuth(requiredRole = null) {
-    if (!this.isAuthenticated) {
-      window.location.href = `login.html?redirect=${encodeURIComponent(window.location.pathname)}`;
+    const page = window.location.pathname.split('/').pop() || 'dashboard.html';
+    if (!this.isAuthenticated || !this.user) {
+      window.location.href = `login.html?redirect=${encodeURIComponent(page)}`;
       return false;
     }
     if (requiredRole === 'officer' && this.user.role !== 'officer' && this.user.role !== 'admin') {
-      alert('Access restricted: Officer credentials required.');
-      window.location.href = 'dashboard.html';
+      // Redirect non-officers back to login with a clear error message
+      window.location.href = `login.html?redirect=${encodeURIComponent(page)}&error=officer_only`;
       return false;
     }
     return true;
@@ -115,16 +116,20 @@ const Auth = {
     } else if (role === 'officer') {
       emailField.value = 'officer@safecity.org';
       passField.value = 'password123';
-    } else if (role === 'admin') {
-      emailField.value = 'admin@safecity.org';
-      passField.value = 'password123';
     }
     emailField.focus();
   },
 
+  async demoLogin(role) {
+    this.fillDemo(role);
+    const form = document.getElementById('login-form');
+    if (form) {
+      form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    }
+  },
+
   escape(str) {
     if (!str) return '';
-    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 };
-

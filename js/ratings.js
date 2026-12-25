@@ -16,8 +16,8 @@ function initRatingMap() {
   const mapEl = document.getElementById('rating-map');
   if (!mapEl) return;
 
-  const defaultCoords = [12.9750, 77.5980];
-  ratingMap = SafeMap.create('rating-map', defaultCoords, 14);
+  const defaultCoords = [25.6090, 85.1376];
+  ratingMap = SafeMap.create('rating-map', defaultCoords, 13);
 
   const icon = SafeMap.createMarkerIcon('#eab308', 'fa-star');
   ratingMarker = L.marker(defaultCoords, { draggable: true, icon }).addTo(ratingMap);

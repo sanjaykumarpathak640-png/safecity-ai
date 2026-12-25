@@ -29,6 +29,7 @@
         <li><a href="dashboard.html" class="nav-link"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
         <li><a href="report.html" class="nav-link"><i class="fa-solid fa-camera"></i> Report Issue</a></li>
         <li><a href="route.html" class="nav-link"><i class="fa-solid fa-route"></i> SafeRoute</a></li>
+        <li><a href="sos.html" class="nav-link" style="color: #ef4444;"><i class="fa-solid fa-bell"></i> SOS</a></li>
       </ul>
 
       <div class="nav-actions">
@@ -46,10 +47,10 @@
           <span id="profile-avatar-char">U</span>
         </div>
         <div>
-          <h1 id="profile-name" style="font-size: 1.65rem; font-weight: 800; margin-bottom: 0.25rem;">Loading...</h1>
+          <h1 id="profile-name" style="font-size: 1.65rem; font-weight: 800; margin-bottom: 0.25rem;">Guest / Citizen</h1>
           <div style="display: flex; align-items: center; gap: 0.5rem;">
             <span id="profile-role-badge" class="badge badge-progress">Citizen</span>
-            <span id="profile-email" style="font-size: 0.85rem; color: var(--text-secondary);">user@safecity.org</span>
+            <span id="profile-email" style="font-size: 0.85rem; color: var(--text-secondary);">Sign in to sync profile</span>
           </div>
         </div>
       </div>
@@ -60,11 +61,49 @@
           <div id="profile-phone" style="font-weight: 600; font-size: 1rem; margin-top: 0.2rem;">Not provided</div>
         </div>
 
-        <div style="background: var(--bg-surface); padding: 1rem 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
-          <div style="font-size: 0.75rem; color: var(--accent-cyan-light); text-transform: uppercase; font-weight: 700;">Designated Emergency Contact</div>
-          <div id="profile-ec-name" style="font-weight: 600; font-size: 1rem; margin-top: 0.2rem;">Rohit Sharma (Brother)</div>
-          <div id="profile-ec-phone" style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.2rem;">+91 98765 11111</div>
-        </div>
+        <!-- Editable Emergency Contacts Form (used by SOS SMS/WhatsApp panel) -->
+        <form id="emergency-contacts-form" style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-highlight);">
+          <div style="font-size: 0.8rem; color: var(--accent-cyan-light); text-transform: uppercase; font-weight: 700; margin-bottom: 0.35rem;">
+            <i class="fa-solid fa-heart-pulse"></i> SOS Emergency Contacts
+          </div>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">
+            Saved numbers are pre-filled when you tap <strong>SMS</strong> on the SOS screen. Stored locally in your browser in static demo mode.
+          </p>
+
+          <div class="grid-2" style="gap: 0.75rem; margin-bottom: 0.75rem;">
+            <div>
+              <label class="form-label" for="ec-primary-name" style="font-size: 0.8rem;">Primary Contact Name</label>
+              <input type="text" id="ec-primary-name" class="form-input" placeholder="e.g. Rohit Sharma (Brother)">
+            </div>
+            <div>
+              <label class="form-label" for="ec-primary-phone" style="font-size: 0.8rem;">Primary Phone Number *</label>
+              <input type="tel" id="ec-primary-phone" class="form-input" placeholder="e.g. +919876543210">
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap: 0.75rem; margin-bottom: 1rem;">
+            <div>
+              <label class="form-label" for="ec-secondary-name" style="font-size: 0.8rem;">Secondary Contact Name (Optional)</label>
+              <input type="text" id="ec-secondary-name" class="form-input" placeholder="e.g. Mom">
+            </div>
+            <div>
+              <label class="form-label" for="ec-secondary-phone" style="font-size: 0.8rem;">Secondary Phone Number</label>
+              <input type="tel" id="ec-secondary-phone" class="form-input" placeholder="e.g. +919876500000">
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <button type="submit" class="btn btn-primary btn-sm">
+              <i class="fa-solid fa-floppy-disk"></i> Save Emergency Contacts
+            </button>
+            <button type="button" id="btn-clear-ec" class="btn btn-secondary btn-sm">
+              Clear
+            </button>
+            <a href="sos.html" class="btn btn-outline btn-sm" style="margin-left: auto;">
+              <i class="fa-solid fa-bell"></i> Go to SOS
+            </a>
+          </div>
+        </form>
 
         <div style="background: var(--bg-surface); padding: 1rem 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
           <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Member Since</div>
@@ -73,7 +112,7 @@
       </div>
 
       <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-        <button onclick="Auth.logout()" class="btn btn-secondary" style="color: var(--color-danger); border-color: rgba(239, 68, 68, 0.3);">
+        <button id="btn-profile-signout" onclick="Auth.logout()" class="btn btn-secondary" style="color: var(--color-danger); border-color: rgba(239, 68, 68, 0.3); display: none;">
           <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out of Session
         </button>
         <a href="dashboard.html" class="btn btn-primary" style="flex: 1;">
@@ -98,29 +137,70 @@
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       await Auth.init();
-      if (!Auth.requireAuth()) return;
 
       const user = Auth.user;
-      document.getElementById('profile-name').textContent = user.name;
-      document.getElementById('profile-email').textContent = user.email;
-      document.getElementById('profile-phone').textContent = user.phone || 'None recorded';
-      document.getElementById('profile-avatar-char').textContent = user.name.charAt(0).toUpperCase();
+      if (user) {
+        document.getElementById('profile-name').textContent = user.name;
+        document.getElementById('profile-email').textContent = user.email;
+        document.getElementById('profile-phone').textContent = user.phone || 'None recorded';
+        document.getElementById('profile-avatar-char').textContent = user.name.charAt(0).toUpperCase();
+        document.getElementById('btn-profile-signout').style.display = 'inline-flex';
 
-      const roleBadge = document.getElementById('profile-role-badge');
-      if (user.role === 'officer' || user.role === 'admin') {
-        roleBadge.className = 'badge badge-fixed';
-        roleBadge.textContent = 'Municipal Officer';
-      } else {
-        roleBadge.className = 'badge badge-progress';
-        roleBadge.textContent = 'Citizen';
+        const roleBadge = document.getElementById('profile-role-badge');
+        if (user.role === 'officer' || user.role === 'admin') {
+          roleBadge.className = 'badge badge-fixed';
+          roleBadge.textContent = 'Municipal Officer';
+        } else {
+          roleBadge.className = 'badge badge-progress';
+          roleBadge.textContent = 'Citizen';
+        }
       }
 
-      if (user.emergency_contact_name) {
-        document.getElementById('profile-ec-name').textContent = user.emergency_contact_name;
-        document.getElementById('profile-ec-phone').textContent = user.emergency_contact_phone || 'No phone set';
+      // Load saved emergency contacts from localStorage (or user profile)
+      let savedEC = null;
+      try { savedEC = JSON.parse(localStorage.getItem('safecity_emergency_contacts') || 'null'); } catch (e) {}
+
+      const pName = document.getElementById('ec-primary-name');
+      const pPhone = document.getElementById('ec-primary-phone');
+      const sName = document.getElementById('ec-secondary-name');
+      const sPhone = document.getElementById('ec-secondary-phone');
+
+      if (savedEC) {
+        pName.value = savedEC.primary_name || '';
+        pPhone.value = savedEC.primary_phone || '';
+        sName.value = savedEC.secondary_name || '';
+        sPhone.value = savedEC.secondary_phone || '';
+      } else if (user && user.emergency_contact_phone) {
+        pName.value = user.emergency_contact_name || '';
+        pPhone.value = user.emergency_contact_phone || '';
       }
+
+      document.getElementById('emergency-contacts-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = {
+          primary_name: pName.value.trim(),
+          primary_phone: pPhone.value.trim(),
+          secondary_name: sName.value.trim(),
+          secondary_phone: sPhone.value.trim()
+        };
+        API.setStored('emergency_contacts', data);
+        if (user) {
+          user.emergency_contact_name = data.primary_name;
+          user.emergency_contact_phone = data.primary_phone;
+          API.setStored('current_user', user);
+        }
+        SafeCity.showToast('Emergency contacts saved! They will be pre-filled in SOS alerts.', 'success');
+      });
+
+      document.getElementById('btn-clear-ec').addEventListener('click', () => {
+        pName.value = '';
+        pPhone.value = '';
+        sName.value = '';
+        sPhone.value = '';
+        API.setStored('emergency_contacts', null);
+        SafeCity.showToast('Emergency contacts cleared.', 'info');
+      });
     });
   </script>
 </body>
 </html>
-

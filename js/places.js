@@ -9,9 +9,9 @@ let centerMarker = null;
 let radiusCircle = null;
 
 let currentCenter = {
-  lat: 12.9716,
-  lng: 77.5946,
-  name: 'Bengaluru Central, Karnataka'
+  lat: 25.5941,
+  lng: 85.1376,
+  name: 'Patna, Bihar'
 };
 let currentRadius = 5000; // in meters
 let allPlaces = [];

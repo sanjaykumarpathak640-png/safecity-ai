@@ -78,29 +78,17 @@ async function initCitizenDashboard() {
 }
 
 async function loadCitizenStatsAndReports() {
-  const tableBody = document.getElementById('citizen-complaints-tbody');
-
-  // 1. Load LocalStorage submissions
-  let localMy = [];
-  let localAll = [];
-  try {
-    localMy = JSON.parse(localStorage.getItem('safecity_my_complaints') || '[]');
-  } catch (e) { localMy = []; }
-  try {
-    localAll = JSON.parse(localStorage.getItem('safecity_complaints') || '[]');
-  } catch (e) { localAll = []; }
-
-  // 2. Fetch server records
+  // Single source of truth: always read via API (which uses PHP in Mode A and unified safecity_complaints in Mode B)
   let serverMy = [];
   let serverAll = [];
 
   try {
-    const resMy = await API.get('php/get_complaints.php', { user_only: 1, limit: 50 });
+    const resMy = await API.get('php/get_complaints.php', { user_only: 1, limit: 100 });
     if (resMy && resMy.data && Array.isArray(resMy.data.complaints)) {
       serverMy = resMy.data.complaints;
     }
   } catch (e) {
-    console.log('Server my complaints note:', e.message);
+    console.log('My complaints fetch note:', e.message);
   }
 
   try {
@@ -109,28 +97,12 @@ async function loadCitizenStatsAndReports() {
       serverAll = resAll.data.complaints;
     }
   } catch (e) {
-    console.log('Server all complaints note:', e.message);
+    console.log('All complaints fetch note:', e.message);
   }
 
-  // Deduplicate helper
-  function mergeAndDedupe(localArr, serverArr) {
-    const seen = new Set();
-    const result = [];
-    // Prioritize newest local
-    [...localArr, ...serverArr].forEach(c => {
-      const code = c.complaint_code || `id-${c.id}`;
-      if (!seen.has(code)) {
-        seen.add(code);
-        result.push(c);
-      }
-    });
-    return result;
-  }
+  myComplaintsCache = serverMy;
+  allComplaintsCache = serverAll;
 
-  myComplaintsCache = mergeAndDedupe(localMy, serverMy);
-  allComplaintsCache = mergeAndDedupe(localAll, serverAll);
-
-  // If user has no personal reports yet but we have local, or vice versa
   const badgeMy = document.getElementById('badge-my-count');
   const badgeAll = document.getElementById('badge-all-count');
   if (badgeMy) badgeMy.textContent = myComplaintsCache.length;
@@ -201,17 +173,22 @@ function renderCitizenTable() {
     rowsHtml += `
       <tr>
         <td>
-          <a href="track.html?code=${safeCode}" style="font-family: var(--font-mono); font-weight:700; color: var(--accent-cyan); text-decoration: underline;">
+          <a href="track.html?code=${encodeURIComponent(c.complaint_code || '')}" style="font-family: var(--font-mono); font-weight:700; color: var(--accent-cyan); text-decoration: underline;">
             ${safeCode}
           </a>
         </td>
         <td>${categoryLabel}</td>
         <td>
-          <div style="font-weight: 600; max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${safeTitle}">
-            ${safeTitle}
-          </div>
-          <div style="font-size: 0.775rem; color: var(--text-muted); max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-            <i class="fa-solid fa-location-dot"></i> ${safeAddr}
+          <div style="display: flex; align-items: center; gap: 0.65rem;">
+            ${c.photo_path ? `<img src="${safeEscape(c.photo_path)}" alt="" style="width: 38px; height: 38px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-color); flex-shrink: 0;">` : ''}
+            <div style="min-width: 0;">
+              <div style="font-weight: 600; max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${safeTitle}">
+                ${safeTitle}
+              </div>
+              <div style="font-size: 0.775rem; color: var(--text-muted); max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                <i class="fa-solid fa-location-dot"></i> ${safeAddr}
+              </div>
+            </div>
           </div>
         </td>
         <td>${priorityBadge}</td>
@@ -219,7 +196,7 @@ function renderCitizenTable() {
         <td style="font-size: 0.825rem; color: var(--text-muted);">${dateFormatted}</td>
         <td>
           <div style="display: flex; gap: 0.35rem;">
-            <a href="track.html?code=${safeCode}" class="btn btn-sm btn-outline" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;" title="Track Live">
+            <a href="track.html?code=${encodeURIComponent(c.complaint_code || '')}" class="btn btn-sm btn-outline" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;" title="Track Live">
               <i class="fa-solid fa-magnifying-glass"></i> Track
             </a>
             ${c.latitude && c.longitude ? `
@@ -251,7 +228,7 @@ function initOfficerMap() {
   const mapEl = document.getElementById('officer-map');
   if (!mapEl) return;
 
-  officerMap = SafeMap.create('officer-map', [12.9750, 77.6050], 13);
+  officerMap = SafeMap.create('officer-map', [25.5941, 85.1376], 12);
 }
 
 async function loadOfficerStats() {
@@ -372,10 +349,15 @@ async function loadOfficerComplaints() {
           <td><strong style="font-family: var(--font-mono); color: var(--accent-cyan);">${c.complaint_code}</strong></td>
           <td>${SafeCity.getCategoryLabel(c.category)}</td>
           <td>
-            <div style="font-weight: 600; max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-              ${safeEscape(c.title)}
+            <div style="display: flex; align-items: center; gap: 0.6rem;">
+              ${c.photo_path ? `<img src="${safeEscape(c.photo_path)}" alt="" style="width: 36px; height: 36px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-color); flex-shrink: 0;">` : ''}
+              <div style="min-width: 0;">
+                <div style="font-weight: 600; max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                  ${safeEscape(c.title)}
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">${safeEscape(c.address || '')}</div>
+              </div>
             </div>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">${safeEscape(c.address || '')}</div>
           </td>
           <td>
             <span class="badge ${c.severity >= 4 ? 'badge-critical' : 'badge-low'}">
@@ -384,7 +366,7 @@ async function loadOfficerComplaints() {
           </td>
           <td>${SafeCity.getPriorityBadge(c.priority_level)}</td>
           <td>${SafeCity.getStatusBadge(c.status)}</td>
-          <td style="font-size: 0.8rem; color: var(--text-muted);">${c.reporter_name}</td>
+          <td style="font-size: 0.8rem; color: var(--text-muted);">${safeEscape(c.reporter_name || 'Citizen')}</td>
           <td>
             <button onclick="openOfficerModal(${c.id})" class="btn btn-sm btn-primary">
               <i class="fa-solid fa-pen-to-square"></i> Review
@@ -441,11 +423,11 @@ async function openOfficerModal(complaintId) {
     // Route segment linkage indicator
     const segInfo = document.getElementById('modal-linked-segment');
     if (segInfo) {
-      if (c.associated_segment_id) {
+      if (c.associated_segment_id || c.route_name) {
         segInfo.innerHTML = `
           <div style="background: rgba(6, 182, 212, 0.1); border: 1px solid var(--border-highlight); padding: 0.75rem; border-radius: var(--radius-md); font-size: 0.85rem; color: var(--accent-cyan-light); margin-bottom: 1rem;">
-            <i class="fa-solid fa-link"></i> <strong>Linked to Safety Route Corridor:</strong> ${c.route_name || 'Corridor'} (${c.segment_name || 'Road Segment'}).
-            <br><span style="font-size: 0.8rem; color: var(--text-secondary);">Marking this complaint Fixed with verified evidence will trigger an automated recalculation of this road segment's safety score!</span>
+            <i class="fa-solid fa-link"></i> <strong>Linked to Safety Route Corridor:</strong> ${safeEscape(c.route_name || 'Corridor')} (${safeEscape(c.segment_name || 'Road Segment')}).
+            <br><span style="font-size: 0.8rem; color: var(--text-secondary);">Marking this complaint Fixed triggers an automated recalculation of the matching safety factor on this corridor!</span>
           </div>
         `;
       } else {
@@ -453,7 +435,7 @@ async function openOfficerModal(complaintId) {
       }
     }
 
-    // Photo preview
+    // Photo preview (safe for both file paths and resized data URLs)
     const photoContainer = document.getElementById('modal-photos-preview');
     if (photoContainer) {
       photoContainer.innerHTML = '';
@@ -461,7 +443,7 @@ async function openOfficerModal(complaintId) {
         photoContainer.innerHTML += `
           <div>
             <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">Citizen Problem Photo</div>
-            <img src="${c.photo_path}" style="max-width: 140px; height: 100px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-color); cursor: pointer;" onclick="window.open('${c.photo_path}', '_blank')">
+            <img src="${safeEscape(c.photo_path)}" alt="Citizen problem photo" style="max-width: 180px; height: 120px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
           </div>
         `;
       }
@@ -469,7 +451,7 @@ async function openOfficerModal(complaintId) {
         photoContainer.innerHTML += `
           <div>
             <div style="font-size: 0.75rem; color: var(--color-safe); margin-bottom: 0.25rem;">Verified Repair Photo</div>
-            <img src="${c.repair_evidence_photo}" style="max-width: 140px; height: 100px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--color-safe); cursor: pointer;" onclick="window.open('${c.repair_evidence_photo}', '_blank')">
+            <img src="${safeEscape(c.repair_evidence_photo)}" alt="Verified repair photo" style="max-width: 180px; height: 120px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--color-safe);">
           </div>
         `;
       }

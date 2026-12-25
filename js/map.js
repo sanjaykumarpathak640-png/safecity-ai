@@ -4,7 +4,9 @@
  */
 
 const SafeMap = {
-  create(elementId, center = [12.9750, 77.6050], zoom = 14) {
+  DEFAULT_CENTER: [25.5941, 85.1376], // Patna, Bihar
+
+  create(elementId, center = [25.5941, 85.1376], zoom = 13) {
     if (typeof L === 'undefined') {
       console.error('Leaflet.js is not loaded.');
       return null;
@@ -116,11 +118,17 @@ const SafeMap = {
       }
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          resolve({
+          const coords = {
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
-            accuracy: pos.coords.accuracy
-          });
+            accuracy: pos.coords.accuracy,
+            timestamp: Date.now()
+          };
+          // Cache last known location for SOS fallback
+          try {
+            localStorage.setItem('safecity_last_location', JSON.stringify(coords));
+          } catch (e) {}
+          resolve(coords);
         },
         (err) => {
           reject(err);

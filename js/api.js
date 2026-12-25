@@ -1,38 +1,62 @@
 /**
  * SafeCity AI - Central API Client with Full Session & Standalone Adapter
  * Standardized Fetch API wrapper with credentials: 'include', CSRF injection,
- * and reliable dual-mode persistence (MySQL/SQLite PDO + localStorage sync).
+ * and dual-mode persistence:
+ *   Mode (A): PHP + MySQL/SQLite backend
+ *   Mode (B): Static GitHub Pages fallback with localStorage + single source of truth
  */
 
 const API = {
+  DATA_VERSION: '2026-12-25-patna-v2',
   csrfToken: 'safecity_static_csrf_token',
 
-  // Pre-loaded seed data for standalone / GitHub Pages hosting
+  WEIGHTS: {
+    lighting: 0.20,
+    crowd: 0.15,
+    incident_history: 0.25,
+    help_access: 0.15,
+    time_factor: 0.10,
+    road_condition: 0.10,
+    community_signal: 0.05
+  },
+
+  // Pre-loaded seed data for standalone / GitHub Pages hosting (Patna, Bihar)
+  // Passwords are stored strictly as SHA-256 hex digests (never plain text).
   seed: {
-    user: {
-      id: 1,
-      name: 'Priya Sharma (Demo Citizen)',
-      email: 'citizen@safecity.org',
-      role: 'citizen',
-      phone: '+91 98765 43210'
-    },
-    officer: {
-      id: 2,
-      name: 'Inspector Rajesh Varma (Demo Officer)',
-      email: 'officer@safecity.org',
-      role: 'officer',
-      phone: '+91 98765 43211'
-    },
+    demoUsers: [
+      {
+        id: 1,
+        name: 'Priya Sharma (Demo Citizen)',
+        email: 'citizen@safecity.org',
+        password_hash: 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f',
+        role: 'citizen',
+        phone: '+91 98765 43210',
+        emergency_contact_name: '',
+        emergency_contact_phone: '',
+        created_at: '2026-10-01 09:00:00'
+      },
+      {
+        id: 2,
+        name: 'Inspector Rajesh Varma (Demo Officer)',
+        email: 'officer@safecity.org',
+        password_hash: 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f',
+        role: 'officer',
+        phone: '+91 98765 43211',
+        emergency_contact_name: 'Control Room',
+        emergency_contact_phone: '112',
+        created_at: '2026-10-01 09:00:00'
+      }
+    ],
     complaints: [
       {
         id: 1,
         complaint_code: 'SC-2026-1001',
         category: 'pothole',
-        title: 'Deep asphalt pothole causing vehicle hazard',
-        description: 'Large pothole across the left lane approximately 1.5 feet wide and 5 inches deep. Poses immediate skid risk for two-wheelers at night.',
-        latitude: 12.9732,
-        longitude: 77.6025,
-        address: 'Industrial Link Road near Pillar 45',
+        title: 'Deep asphalt pothole near Boring Road Crossing',
+        description: 'Large pothole across the left lane approximately 1.5 feet wide and 5 inches deep near Sri Krishna Puri turn. Skid risk for two-wheelers at night.',
+        latitude: 25.6119,
+        longitude: 85.1190,
+        address: 'Boring Road Crossing, Patna',
         severity: 4,
         priority_score: 85,
         priority_level: 'High',
@@ -40,42 +64,56 @@ const API = {
         status: 'in_progress',
         department: 'Roads & Infrastructure',
         assigned_officer: 'Inspector Rajesh Varma',
+        reporter_name: 'Priya Sharma (Demo Citizen)',
+        reporter_email: 'citizen@safecity.org',
+        reported_by_me: false,
+        associated_segment_id: 5,
+        route_name: 'Route B',
+        segment_name: 'Bailey Road - Boring Road Crossing',
         created_at: '2026-10-23 18:26:53',
+        updated_at: '2026-10-24 09:15:00',
         timeline: [
           { from_status: 'submitted', to_status: 'pending', note: 'Complaint submitted via citizen portal with geotagged photo.', timestamp: '2026-10-23 18:26:53' },
-          { from_status: 'pending', to_status: 'in_progress', note: 'Road repair gang dispatched for cold-mix bitumen patching.', timestamp: '2026-10-24 09:15:00' }
+          { from_status: 'pending', to_status: 'in_progress', note: 'Road repair gang dispatched for cold-mix bitumen patching at Boring Road.', timestamp: '2026-10-24 09:15:00' }
         ]
       },
       {
         id: 2,
         complaint_code: 'SC-2026-1002',
         category: 'broken_streetlight',
-        title: 'Consecutive streetlights non-functional on connector',
-        description: 'Three continuous municipal streetlights are completely dead creating a 200m pitch dark stretch after 7:30 PM.',
-        latitude: 12.9738,
-        longitude: 77.6055,
-        address: 'Industrial Link Road, Sector 3 Curve',
+        title: 'Consecutive streetlights non-functional on Bailey Road',
+        description: 'Three continuous municipal streetlights are dead near Income Tax Golambar creating a dark 200m stretch after 7:30 PM.',
+        latitude: 25.6068,
+        longitude: 85.1258,
+        address: 'Bailey Road near Income Tax Golambar, Patna',
         severity: 4,
         priority_score: 82,
         priority_level: 'High',
         photo_path: 'assets/demo_streetlight.jpg',
         status: 'pending',
         department: 'Electrical & Public Lighting',
-        assigned_officer: 'Unassigned',
+        assigned_officer: 'Inspector Rajesh Varma',
+        reporter_name: 'Priya Sharma (Demo Citizen)',
+        reporter_email: 'citizen@safecity.org',
+        reported_by_me: false,
+        associated_segment_id: 4,
+        route_name: 'Route B',
+        segment_name: 'Patna Junction - Income Tax Golambar (Bailey Rd)',
         created_at: '2026-10-23 19:30:10',
+        updated_at: '2026-10-23 19:30:10',
         timeline: [
-          { from_status: 'submitted', to_status: 'pending', note: 'Complaint submitted via citizen portal with photo.', timestamp: '2026-10-23 19:30:10' }
+          { from_status: 'submitted', to_status: 'pending', note: 'Complaint submitted via citizen portal.', timestamp: '2026-10-23 19:30:10' }
         ]
       },
       {
         id: 3,
         complaint_code: 'SC-2026-1003',
         category: 'waterlogging',
-        title: 'Severe waterlogging after brief showers',
-        description: 'Drainage grate blocked by construction debris causing ankle-deep water logging covering half the roadway.',
-        latitude: 12.9810,
-        longitude: 77.6050,
-        address: 'Near Brigade Avenue Metro Pillar 142',
+        title: 'Severe waterlogging near Dakbunglow Crossing',
+        description: 'Drainage grate blocked by debris causing ankle-deep waterlogging along the edge of Dakbunglow Crossing after showers.',
+        latitude: 25.6090,
+        longitude: 85.1394,
+        address: 'Dakbunglow Crossing, Fraser Road, Patna',
         severity: 3,
         priority_score: 65,
         priority_level: 'Medium',
@@ -83,46 +121,60 @@ const API = {
         status: 'in_progress',
         department: 'Stormwater & Drainage',
         assigned_officer: 'Inspector Rajesh Varma',
+        reporter_name: 'Priya Sharma (Demo Citizen)',
+        reporter_email: 'citizen@safecity.org',
+        reported_by_me: false,
+        associated_segment_id: 2,
+        route_name: 'Route A',
+        segment_name: 'Dakbunglow - Fraser Road',
         created_at: '2026-10-23 20:12:00',
+        updated_at: '2026-10-24 08:30:00',
         timeline: [
           { from_status: 'submitted', to_status: 'pending', note: 'Reported by commuter.', timestamp: '2026-10-23 20:12:00' },
-          { from_status: 'pending', to_status: 'in_progress', note: 'De-silting pump unit deployed.', timestamp: '2026-10-24 08:30:00' }
+          { from_status: 'pending', to_status: 'in_progress', note: 'Assigned to Stormwater Maintenance Crew #4 for de-silting at Dakbunglow.', timestamp: '2026-10-24 08:30:00' }
         ]
       },
       {
         id: 4,
         complaint_code: 'SC-2026-1004',
         category: 'garbage',
-        title: 'Garbage accumulation obstructing pedestrian sidewalk',
-        description: 'Overflowing community waste container spilling onto the pedestrian walking path and causing foul odor.',
-        latitude: 12.9760,
-        longitude: 77.5980,
-        address: 'MG Road North Market Square',
+        title: 'Garbage accumulation near Patna Junction North Plaza',
+        description: 'Overflowing community waste container spilling onto the pedestrian walking path near Patna Junction North Market.',
+        latitude: 25.6032,
+        longitude: 85.1380,
+        address: 'Patna Junction North Market Square, Patna',
         severity: 2,
         priority_score: 45,
         priority_level: 'Low',
         photo_path: 'assets/demo_garbage.jpg',
         repair_evidence_photo: 'assets/demo_repair_pothole.jpg',
-        repair_notes: 'Sanitation crew cleared area and sanitized walkway.',
+        repair_notes: 'Sanitation team cleared waste and sanitized the walkway. Verified by Ward Inspector.',
         status: 'fixed',
         department: 'Solid Waste Management',
         assigned_officer: 'Inspector Rajesh Varma',
+        reporter_name: 'Priya Sharma (Demo Citizen)',
+        reporter_email: 'citizen@safecity.org',
+        reported_by_me: false,
+        associated_segment_id: 1,
+        route_name: 'Route A',
+        segment_name: 'Patna Junction - Dakbunglow Crossing',
         created_at: '2026-10-23 14:10:00',
+        updated_at: '2026-10-23 17:30:00',
         timeline: [
           { from_status: 'submitted', to_status: 'pending', note: 'Citizen submission.', timestamp: '2026-10-23 14:10:00' },
-          { from_status: 'pending', to_status: 'in_progress', note: 'Compactor vehicle dispatched.', timestamp: '2026-10-23 15:00:00' },
-          { from_status: 'in_progress', to_status: 'fixed', note: 'Waste cleared and verified with photo proof.', evidence_photo: 'assets/demo_repair_pothole.jpg', timestamp: '2026-10-23 17:30:00' }
+          { from_status: 'pending', to_status: 'in_progress', note: 'Waste clearing truck dispatched to Patna Junction North Market.', timestamp: '2026-10-23 15:00:00' },
+          { from_status: 'in_progress', to_status: 'fixed', note: 'Sanitation team cleared waste and sanitized the walkway. Verified by Ward Inspector.', evidence_photo: 'assets/demo_repair_pothole.jpg', timestamp: '2026-10-23 17:30:00' }
         ]
       },
       {
         id: 5,
         complaint_code: 'SC-2026-1005',
         category: 'damaged_footpath',
-        title: 'Broken paver blocks and exposed rebar on pedestrian walkway',
-        description: 'Dislodged curb stones and broken tiles posing trip risk to elderly pedestrians and commuters.',
-        latitude: 12.9835,
-        longitude: 77.6075,
-        address: 'Brigade Avenue Walkway North',
+        title: 'Broken paver blocks on Kankarbagh Main Road',
+        description: 'Dislodged curb stones and broken tiles posing trip risk to pedestrians and elderly commuters.',
+        latitude: 25.5960,
+        longitude: 85.1580,
+        address: 'Kankarbagh Main Road, Patna',
         severity: 3,
         priority_score: 60,
         priority_level: 'Medium',
@@ -130,21 +182,25 @@ const API = {
         status: 'in_progress',
         department: 'Roads & Infrastructure',
         assigned_officer: 'Inspector Rajesh Varma',
+        reporter_name: 'Priya Sharma (Demo Citizen)',
+        reporter_email: 'citizen@safecity.org',
+        reported_by_me: false,
         created_at: '2026-10-23 16:45:00',
+        updated_at: '2026-10-24 10:00:00',
         timeline: [
           { from_status: 'submitted', to_status: 'pending', note: 'Issue logged.', timestamp: '2026-10-23 16:45:00' },
-          { from_status: 'pending', to_status: 'in_progress', note: 'Footpath reconstruction in progress.', timestamp: '2026-10-24 10:00:00' }
+          { from_status: 'pending', to_status: 'in_progress', note: 'Paver replacement work scheduled in Kankarbagh ward.', timestamp: '2026-10-24 10:00:00' }
         ]
       },
       {
         id: 6,
         complaint_code: 'SC-2026-1006',
         category: 'drainage',
-        title: 'Missing stormwater inspection chamber cover',
-        description: 'Open chamber dangerous for night commuters and pedestrians. Urgent barricading and cover replacement required.',
-        latitude: 12.9785,
-        longitude: 77.6130,
-        address: 'Canal Side Lane near Culvert 2',
+        title: 'Missing stormwater chamber cover in Rajendra Nagar',
+        description: 'Open chamber dangerous for night commuters and pedestrians near Rajendra Nagar Terminal Road. Urgent cover replacement needed.',
+        latitude: 25.6010,
+        longitude: 85.1620,
+        address: 'Rajendra Nagar Terminal Road, Patna',
         severity: 5,
         priority_score: 95,
         priority_level: 'Critical',
@@ -152,105 +208,387 @@ const API = {
         status: 'pending',
         department: 'Stormwater & Drainage',
         assigned_officer: 'Unassigned',
+        reporter_name: 'Priya Sharma (Demo Citizen)',
+        reporter_email: 'citizen@safecity.org',
+        reported_by_me: false,
         created_at: '2026-10-23 21:00:00',
+        updated_at: '2026-10-23 21:00:00',
         timeline: [
-          { from_status: 'submitted', to_status: 'pending', note: 'Critical emergency hazard reported.', timestamp: '2026-10-23 21:00:00' }
+          { from_status: 'submitted', to_status: 'pending', note: 'Critical severity flagged due to open stormwater chamber in Rajendra Nagar.', timestamp: '2026-10-23 21:00:00' }
+        ]
+      },
+      {
+        id: 7,
+        complaint_code: 'SC-2026-1007',
+        category: 'broken_streetlight',
+        title: 'Unlit stretch on IIT Patna approach road',
+        description: 'Two solar streetlights not working along the main Bihta approach road connecting to IIT Patna campus gate.',
+        latitude: 25.5352,
+        longitude: 84.8514,
+        address: 'IIT Patna Approach Road, Bihta, Patna',
+        severity: 4,
+        priority_score: 80,
+        priority_level: 'High',
+        photo_path: 'assets/demo_streetlight.jpg',
+        status: 'pending',
+        department: 'Electrical & Public Lighting',
+        assigned_officer: 'Unassigned',
+        reporter_name: 'Priya Sharma (Demo Citizen)',
+        reporter_email: 'citizen@safecity.org',
+        reported_by_me: false,
+        created_at: '2026-10-24 19:20:00',
+        updated_at: '2026-10-24 19:20:00',
+        timeline: [
+          { from_status: 'submitted', to_status: 'pending', note: 'Reported along IIT Patna Bihta campus approach road.', timestamp: '2026-10-24 19:20:00' }
         ]
       }
     ],
     places: [
-      { id: 1, name: 'Central Police Station', type: 'police', latitude: 12.9750, longitude: 77.5990, address: 'Cubbon Park Road, Sector 1', phone: '080-22942222', open_hours: '24/7', verified: true },
-      { id: 2, name: 'City General Hospital & Trauma Center', type: 'hospital', latitude: 12.9790, longitude: 77.6040, address: 'Victoria Road, Central Ward', phone: '080-22945000', open_hours: '24/7', verified: true },
-      { id: 3, name: 'Women Safety Assistance Kiosk (Pink Police)', type: 'women_help', latitude: 12.9820, longitude: 77.6090, address: 'Brigade Road Junction Help Booth', phone: '1091 / 080-22942111', open_hours: '24/7', verified: true },
-      { id: 4, name: 'Metro Transit Emergency Help Desk', type: 'emergency_kiosk', latitude: 12.9860, longitude: 77.6120, address: 'MG Road Station Concourse Level 1', phone: '080-25595959', open_hours: '05:00 - 23:30', verified: true },
-      { id: 5, name: 'Central Fire & Disaster Response Station', type: 'fire_station', latitude: 12.9720, longitude: 77.5920, address: 'Kasturba Road Fire HQ', phone: '101 / 080-22971500', open_hours: '24/7', verified: true },
-      { id: 6, name: 'St. Mary 24/7 Emergency Care', type: 'hospital', latitude: 12.9890, longitude: 77.6160, address: 'Residency Cross Road', phone: '080-22271234', open_hours: '24/7', verified: true }
+      { id: 1, name: 'Gandhi Maidan Police Station', type: 'police', latitude: 25.6188, longitude: 85.1452, address: 'Fraser Road, Near Gandhi Maidan, Patna', phone: '0612-2219222', open_hours: '24/7', verified: true },
+      { id: 2, name: 'PMCH — Patna Medical College & Hospital', type: 'hospital', latitude: 25.6208, longitude: 85.1605, address: 'Ashok Rajpath, Patna', phone: '0612-2300343', open_hours: '24/7', verified: true },
+      { id: 3, name: 'Kotwali Police Station', type: 'police', latitude: 25.6095, longitude: 85.1380, address: 'Dakbunglow Crossing, Patna', phone: '0612-2221122', open_hours: '24/7', verified: true },
+      { id: 4, name: 'Women Safety Kiosk & Pink Police Help Desk', type: 'women_help', latitude: 25.6135, longitude: 85.1408, address: 'Fraser Road, Near Maurya Lok, Patna', phone: '1091 / 181', open_hours: '24/7', verified: true },
+      { id: 5, name: 'Patna Junction Emergency Help Desk', type: 'emergency_kiosk', latitude: 25.6024, longitude: 85.1379, address: 'Patna Junction Platform 1 Concourse, Patna', phone: '139 / 112', open_hours: '24/7', verified: true },
+      { id: 6, name: 'AIIMS Patna', type: 'hospital', latitude: 25.5612, longitude: 85.0414, address: 'Phulwari Sharif, Patna', phone: '0612-2451070', open_hours: '24/7', verified: true },
+      { id: 7, name: 'Lodipur Fire Station', type: 'fire_station', latitude: 25.6140, longitude: 85.1310, address: 'Lodipur, Patna', phone: '101 / 0612-2222223', open_hours: '24/7', verified: true }
+    ],
+    ratings: [
+      { id: 1, road_name: 'Fraser Road / Gandhi Maidan', latitude: 25.6145, longitude: 85.1415, rating: 4, lighting_rating: 4, pavement_rating: 4, footfall_rating: 4, review: 'Well-lit stretch with active shops and police patrol near Maurya Lok and Gandhi Maidan.', reviewer_name: 'Priya Sharma', created_at: '2026-10-22 19:00:00' },
+      { id: 2, road_name: 'Bailey Road / Income Tax Golambar', latitude: 25.6065, longitude: 85.1255, rating: 3, lighting_rating: 2, pavement_rating: 3, footfall_rating: 3, review: 'Busy road during the day, but some streetlights near the golambar stay dim at night.', reviewer_name: 'Ankit Kumar', created_at: '2026-10-22 20:15:00' },
+      { id: 3, road_name: 'Boring Road Crossing', latitude: 25.6119, longitude: 85.1190, rating: 2, lighting_rating: 2, pavement_rating: 2, footfall_rating: 4, review: 'Heavy footfall, but potholes near the crossing slow down two-wheelers after dark.', reviewer_name: 'Sneha Verma', created_at: '2026-10-23 18:40:00' },
+      { id: 4, road_name: 'Patna Junction Plaza', latitude: 25.6022, longitude: 85.1376, rating: 4, lighting_rating: 4, pavement_rating: 3, footfall_rating: 5, review: 'High crowd presence and railway help desk available round the clock.', reviewer_name: 'Rahul Singh', created_at: '2026-10-23 21:00:00' },
+      { id: 5, road_name: 'IIT Patna Campus Road, Bihta', latitude: 25.5352, longitude: 84.8514, rating: 4, lighting_rating: 3, pavement_rating: 4, footfall_rating: 3, review: 'Good pavement condition; additional solar lamps near the outer gate will help late-night commuters.', reviewer_name: 'Riya Mishra', created_at: '2026-10-24 18:10:00' }
     ],
     routes: [
       {
         route_name: 'Route A',
-        title: 'Commercial Transit Corridor (Well-Lit)',
-        summary: 'Via Commercial Boulevard with high street lighting and CCTV coverage',
-        distance_km: 4.5,
-        duration_minutes: 10,
-        safety_score: 85.8,
-        rating_label: 'Optimal Recommended Route',
+        title: 'Fraser Road Corridor (Patna Junction → Gandhi Maidan)',
+        summary: 'Via Dakbunglow Crossing, Kotwali Thana & Maurya Lok',
+        distance_km: 2.1,
+        duration_minutes: 8,
+        safety_score: 83.2,
+        rating_label: 'Safer Route',
         rating_badge: 'safe',
+        recalculation_notices: [],
         factors: {
-          lighting: { score: 88, weight: '20%', contribution: 17.6 },
-          crowd: { score: 82, weight: '15%', contribution: 12.3 },
-          incident_history: { score: 85, weight: '25%', contribution: 21.25 },
-          help_access: { score: 90, weight: '15%', contribution: 13.5 },
-          time_factor: { score: 80, weight: '10%', contribution: 8.0 },
-          road_condition: { score: 82, weight: '10%', contribution: 8.2 },
-          community_signal: { score: 85, weight: '5%', contribution: 4.25 }
+          lighting: { name: 'Lighting Quality', score: 84, weight: '20%', desc: 'Well-lit commercial corridor with no active streetlight outages.' },
+          crowd: { name: 'Crowd Activity', score: 80, weight: '15%', desc: 'Active footfall from nearby ratings.' },
+          incident_history: { name: 'Incident-History Signal', score: 83, weight: '25%', desc: '1 active issue (waterlogging, severity 3/5) within 300 m.' },
+          help_access: { name: 'Proximity to Help Points', score: 90, weight: '15%', desc: 'Kotwali Police Station & Women Safety Kiosk within 500 m.' },
+          time_factor: { name: 'Time-Related Factor', score: 85, weight: '10%', desc: 'Temporal adjustment based on current hour.' },
+          road_condition: { name: 'Road Condition', score: 74, weight: '10%', desc: '1 active waterlogging report near Dakbunglow Crossing.' },
+          community_signal: { name: 'Approved Community Reports', score: 80, weight: '5%', desc: 'Average rating 4.0/5 from nearby citizens.' }
         },
         coordinates: [
-          [12.9716, 77.5946],
-          [12.9780, 77.6010],
-          [12.9850, 77.6100],
-          [12.9930, 77.6200]
+          [25.6022, 85.1376],
+          [25.6085, 85.1392],
+          [25.6145, 85.1415],
+          [25.6196, 85.1446]
         ]
       },
       {
         route_name: 'Route B',
-        title: 'Alternative Old Bypass Link',
-        summary: 'Via Secondary Industrial Corridor with fewer pedestrian zones',
-        distance_km: 4.3,
-        duration_minutes: 12,
-        safety_score: 55.4,
-        rating_label: 'Multiple Active Infrastructure Concerns',
-        rating_badge: 'warning',
+        title: 'Bailey Road / Boring Road Link (Patna Junction → Gandhi Maidan)',
+        summary: 'Via Income Tax Golambar & Boring Road Crossing',
+        distance_km: 4.9,
+        duration_minutes: 15,
+        safety_score: 65.5,
+        rating_label: 'Moderate Caution',
+        rating_badge: 'caution',
+        recalculation_notices: [],
         factors: {
-          lighting: { score: 50, weight: '20%', contribution: 10.0 },
-          crowd: { score: 40, weight: '15%', contribution: 6.0 },
-          incident_history: { score: 58, weight: '25%', contribution: 14.5 },
-          help_access: { score: 51, weight: '15%', contribution: 7.65 },
-          time_factor: { score: 65, weight: '10%', contribution: 6.5 },
-          road_condition: { score: 50, weight: '10%', contribution: 5.0 },
-          community_signal: { score: 53, weight: '5%', contribution: 2.65 }
+          lighting: { name: 'Lighting Quality', score: 62, weight: '20%', desc: '1 broken streetlight reported near Income Tax Golambar.' },
+          crowd: { name: 'Crowd Activity', score: 70, weight: '15%', desc: 'Moderate footfall from nearby ratings.' },
+          incident_history: { name: 'Incident-History Signal', score: 64, weight: '25%', desc: '2 active issues (avg severity 4.0/5) within 300 m.' },
+          help_access: { name: 'Proximity to Help Points', score: 70, weight: '15%', desc: 'Gandhi Maidan Police Station near destination.' },
+          time_factor: { name: 'Time-Related Factor', score: 85, weight: '10%', desc: 'Temporal adjustment based on current hour.' },
+          road_condition: { name: 'Road Condition', score: 60, weight: '10%', desc: '1 pothole reported near Boring Road Crossing.' },
+          community_signal: { name: 'Approved Community Reports', score: 50, weight: '5%', desc: 'Average rating 2.5/5 from nearby citizens.' }
         },
         coordinates: [
-          [12.9716, 77.5946],
-          [12.9740, 77.6080],
-          [12.9830, 77.6180],
-          [12.9930, 77.6200]
+          [25.6022, 85.1376],
+          [25.6065, 85.1255],
+          [25.6119, 85.1190],
+          [25.6196, 85.1446]
         ]
       }
     ]
   },
 
+  // Check data version on load; wipe old safecity_ keys when seed schema changes
+  initVersionCheck() {
+    try {
+      const storedVer = localStorage.getItem('safecity_data_version');
+      if (storedVer !== this.DATA_VERSION) {
+        this.clearAllLocalKeys();
+        localStorage.setItem('safecity_data_version', this.DATA_VERSION);
+      }
+    } catch (e) {
+      console.warn('localStorage unavailable:', e);
+    }
+  },
+
+  clearAllLocalKeys() {
+    try {
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('safecity_')) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
+  },
+
+  resetDemoData() {
+    this.clearAllLocalKeys();
+    try {
+      sessionStorage.removeItem('pending_journey');
+      localStorage.setItem('safecity_data_version', this.DATA_VERSION);
+    } catch (e) {}
+    window.location.reload();
+  },
+
   getStored(key, defaultVal) {
     try {
       const v = localStorage.getItem(`safecity_${key}`);
-      return v ? JSON.parse(v) : defaultVal;
+      if (v === null || v === undefined) return this.clone(defaultVal);
+      return JSON.parse(v);
     } catch (e) {
-      return defaultVal;
+      return this.clone(defaultVal);
     }
   },
 
   setStored(key, val) {
     try {
-      localStorage.setItem(`safecity_${key}`, JSON.stringify(val));
-    } catch (e) {}
+      if (val === null || val === undefined) {
+        localStorage.removeItem(`safecity_${key}`);
+      } else {
+        localStorage.setItem(`safecity_${key}`, JSON.stringify(val));
+      }
+      return true;
+    } catch (e) {
+      if (e && (e.name === 'QuotaExceededError' || e.code === 22 || e.name === 'NS_ERROR_DOM_QUOTA_REACHED')) {
+        if (typeof SafeCity !== 'undefined' && SafeCity.showToast) {
+          SafeCity.showToast('Browser storage is full. Please upload a smaller photo or click "Reset demo data" in the footer.', 'error', 6000);
+        }
+      }
+      console.warn('Failed to persist safecity_' + key, e);
+      return false;
+    }
+  },
+
+  clone(obj) {
+    if (obj === null || obj === undefined || typeof obj !== 'object') return obj;
+    try {
+      return JSON.parse(JSON.stringify(obj));
+    } catch (e) {
+      return obj;
+    }
+  },
+
+  categoryDemoPhoto(category) {
+    const map = {
+      broken_streetlight: 'assets/demo_streetlight.jpg',
+      poor_lighting: 'assets/demo_streetlight.jpg',
+      waterlogging: 'assets/demo_waterlogging.jpg',
+      garbage: 'assets/demo_garbage.jpg',
+      damaged_footpath: 'assets/demo_footpath.jpg',
+      drainage: 'assets/demo_drainage.jpg',
+      pothole: 'assets/demo_pothole.jpg'
+    };
+    return map[category] || 'assets/demo_pothole.jpg';
+  },
+
+  categoryRepairPhoto(category) {
+    if (category === 'broken_streetlight' || category === 'poor_lighting') {
+      return 'assets/demo_repair_streetlight.jpg';
+    }
+    return 'assets/demo_repair_pothole.jpg';
+  },
+
+  categoryDepartment(category) {
+    const map = {
+      pothole: 'Roads & Infrastructure',
+      damaged_footpath: 'Roads & Infrastructure',
+      broken_streetlight: 'Electrical & Public Lighting',
+      garbage: 'Solid Waste Management',
+      waterlogging: 'Stormwater & Drainage',
+      drainage: 'Stormwater & Drainage',
+      other: 'Civic Administration'
+    };
+    return map[category] || 'Civic Administration';
+  },
+
+  // Compute priority from severity + category
+  computePriority(severity, category) {
+    const sev = Math.max(1, Math.min(5, parseInt(severity, 10) || 3));
+    const bonus = (category === 'drainage' || category === 'broken_streetlight') ? 10 : (category === 'pothole' ? 6 : 2);
+    const score = Math.min(100, Math.max(15, sev * 17 + bonus));
+    let level = 'Low';
+    if (score >= 88 || sev === 5) level = 'Critical';
+    else if (score >= 70 || sev === 4) level = 'High';
+    else if (score >= 50) level = 'Medium';
+    return { score, level };
+  },
+
+  // Resize image file to JPEG data URL (maxWidth=800, quality=0.7) for safe localStorage persistence
+  resizeImageToDataUrl(file, maxWidth = 800, quality = 0.7) {
+    return new Promise((resolve, reject) => {
+      if (!file || !(file instanceof File || file instanceof Blob)) {
+        resolve(null);
+        return;
+      }
+      if (!file.type || !file.type.startsWith('image/')) {
+        resolve(null);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read uploaded photo.'));
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onerror = () => resolve(e.target.result);
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          try {
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve(dataUrl);
+          } catch (err) {
+            resolve(e.target.result);
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  },
+
+  // SHA-256 hex digest using Web Crypto API (never stores plain passwords)
+  async hashPassword(password) {
+    const text = String(password || '');
+    if (window.crypto && window.crypto.subtle) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(text);
+      const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    throw new Error('Secure hashing (Web Crypto) is unavailable in this browser context.');
+  },
+
+  // Haversine distance in meters
+  haversineMeters(lat1, lng1, lat2, lng2) {
+    const R = 6371000;
+    const toRad = d => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  },
+
+  // Shortest distance in meters from a point to a polyline (vertex-to-segment projection)
+  pointToPolylineMeters(lat, lng, coords) {
+    if (!Array.isArray(coords) || coords.length === 0) return Infinity;
+    let minD = Infinity;
+    const cosLat = Math.cos((lat * Math.PI) / 180);
+    for (let i = 0; i < coords.length - 1; i++) {
+      const ax = coords[i][1] * cosLat * 111320;
+      const ay = coords[i][0] * 110540;
+      const bx = coords[i + 1][1] * cosLat * 111320;
+      const by = coords[i + 1][0] * 110540;
+      const px = lng * cosLat * 111320;
+      const py = lat * 110540;
+
+      const dx = bx - ax;
+      const dy = by - ay;
+      const lenSq = dx * dx + dy * dy;
+      let t = lenSq > 0 ? ((px - ax) * dx + (py - ay) * dy) / lenSq : 0;
+      t = Math.max(0, Math.min(1, t));
+      const d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      if (d < minD) minD = d;
+    }
+    if (coords.length === 1) {
+      return this.haversineMeters(lat, lng, coords[0][0], coords[0][1]);
+    }
+    return minD;
+  },
+
+  // Single source of truth for complaints in static mode
+  getComplaintsStore() {
+    return this.getStored('complaints', this.seed.complaints);
+  },
+
+  getNextComplaintId(list) {
+    const maxId = list.reduce((max, item) => Math.max(max, parseInt(item.id, 10) || 0), 0);
+    return maxId + 1;
+  },
+
+  async parseRequestBody(body) {
+    if (!body) return {};
+    if (body instanceof FormData) {
+      const obj = {};
+      for (const [k, v] of body.entries()) {
+        obj[k] = v;
+      }
+      return obj;
+    }
+    if (typeof body === 'string') {
+      try { return JSON.parse(body); } catch (e) { return {}; }
+    }
+    if (typeof body === 'object') return body;
+    return {};
+  },
+
+  getWeightedScore(factors) {
+    const getVal = f => (typeof f === 'object' && f !== null ? Number(f.score) : Number(f)) || 0;
+    const raw = (getVal(factors.lighting) * this.WEIGHTS.lighting)
+              + (getVal(factors.crowd) * this.WEIGHTS.crowd)
+              + (getVal(factors.incident_history) * this.WEIGHTS.incident_history)
+              + (getVal(factors.help_access) * this.WEIGHTS.help_access)
+              + (getVal(factors.time_factor) * this.WEIGHTS.time_factor)
+              + (getVal(factors.road_condition) * this.WEIGHTS.road_condition)
+              + (getVal(factors.community_signal) * this.WEIGHTS.community_signal);
+    return Math.round(Math.max(0, Math.min(100, raw)) * 10) / 10;
+  },
+
+  sanitizeUser(u) {
+    if (!u) return null;
+    const { password_hash, password, ...safe } = u;
+    return safe;
+  },
+
+  getAllStaticUsers() {
+    const customUsers = this.getStored('users', []);
+    return [...this.seed.demoUsers, ...customUsers];
   },
 
   async request(endpoint, options = {}) {
     const url = endpoint.startsWith('php/') ? endpoint : `php/${endpoint}`;
-    const headers = options.headers || {};
+    const headers = { ...(options.headers || {}) };
 
     if (!(options.body instanceof FormData)) {
       headers['Content-Type'] = 'application/json';
     }
 
-    // Always include credentials so PHP session cookies persist
     const fetchOptions = {
       ...options,
       headers,
       credentials: 'include'
     };
 
-    // Attempt real PHP backend fetch
+    // Mode (A): Attempt real PHP backend fetch first
     try {
       const response = await fetch(url, fetchOptions);
       if (response.ok) {
@@ -258,15 +596,16 @@ const API = {
         try {
           const data = JSON.parse(text);
           if (data && typeof data === 'object') {
-            // If saving complaint, also mirror into localStorage for instant dashboard sync
             if (endpoint.includes('save_complaint.php') && data.success && data.data) {
-              this.mirrorComplaintLocally(options.body, data.data.complaint_code);
+              await this.mirrorComplaintLocally(options.body, data.data);
             }
             return data;
           }
-        } catch (jsonErr) {}
-      } else if (response.status !== 404 && response.status !== 405) {
-        // Try parsing JSON error from PHP
+        } catch (jsonErr) {
+          // Non-JSON response (e.g., static HTML page returned for PHP file on GitHub Pages)
+        }
+      } else if (response.status !== 404 && response.status !== 405 && response.status !== 501) {
+        // Real PHP backend error (e.g. 401/403/409/422)
         try {
           const errData = await response.json();
           if (errData && errData.message) {
@@ -277,93 +616,211 @@ const API = {
         } catch (e) {
           if (e.status) throw e;
         }
+      } else if (response.status === 404) {
+        // Distinguish real PHP JSON 404 (e.g. get_status.php complaint not found) from GitHub Pages missing PHP file
+        try {
+          const ct = response.headers.get('content-type') || '';
+          if (ct.includes('application/json')) {
+            const errData = await response.json();
+            if (errData && errData.message) {
+              const err = new Error(errData.message);
+              err.status = 404;
+              throw err;
+            }
+          }
+        } catch (e) {
+          if (e.status === 404) throw e;
+        }
       }
     } catch (netErr) {
-      if (netErr.status && netErr.status !== 404 && netErr.status !== 405) {
+      if (netErr.status && netErr.status !== 405 && netErr.status !== 501) {
         throw netErr;
       }
     }
 
-    // Fallback: Seamless client-side adapter for GitHub Pages / Static Hosting
-    return this.fallbackHandler(endpoint, options);
+    // Mode (B): Static GitHub Pages fallback adapter
+    const result = await this.fallbackHandler(endpoint, options);
+    if (result && result.success === false) {
+      const err = new Error(result.message || 'Request failed.');
+      err.status = result.status || 400;
+      throw err;
+    }
+    return result;
   },
 
-  mirrorComplaintLocally(body, code) {
+  // Keeps single localStorage complaint store synced by complaint_code (never duplicate IDs)
+  async mirrorComplaintLocally(body, serverData) {
     try {
-      let b = {};
-      if (body instanceof FormData) {
-        b = Object.fromEntries(body.entries());
-      } else if (typeof body === 'string') {
-        b = JSON.parse(body);
+      const b = await this.parseRequestBody(body);
+      const code = (serverData.complaint_code || '').trim();
+      if (!code) return;
+
+      const list = this.getComplaintsStore();
+      if (list.some(item => (item.complaint_code || '').trim().toUpperCase() === code.toUpperCase())) {
+        return;
       }
-      const myComplaints = this.getStored('my_complaints', []);
-      const item = {
-        id: myComplaints.length + 1,
+
+      const category = b.category || serverData.category || 'pothole';
+      let photoPath = serverData.photo_path || b.photo_data_url || null;
+      if (!photoPath && b.photo instanceof File && b.photo.size > 0) {
+        photoPath = await this.resizeImageToDataUrl(b.photo, 800, 0.7);
+      }
+      if (!photoPath) {
+        photoPath = this.categoryDemoPhoto(category);
+      }
+
+      const currentUser = this.getStored('current_user', null);
+      const newId = this.getNextComplaintId(list);
+      const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
+
+      list.unshift({
+        id: newId,
         complaint_code: code,
-        category: b.category || 'pothole',
+        category,
         title: b.title || 'Reported Civic Issue',
         description: b.description || 'Observed infrastructure issue.',
-        latitude: parseFloat(b.latitude) || 12.9738,
-        longitude: parseFloat(b.longitude) || 77.6055,
-        address: b.address || 'Selected Location',
-        severity: parseInt(b.severity) || 3,
-        priority_score: 75,
-        priority_level: 'High',
-        photo_path: 'assets/demo_pothole.jpg',
+        latitude: parseFloat(b.latitude) || 25.5941,
+        longitude: parseFloat(b.longitude) || 85.1376,
+        address: b.address || 'Patna, Bihar',
+        severity: parseInt(b.severity, 10) || 3,
+        priority_score: serverData.priority_score || 60,
+        priority_level: serverData.priority_level || 'Medium',
+        photo_path: photoPath,
         status: 'pending',
-        department: 'Municipal Operations',
-        created_at: new Date().toISOString().replace('T', ' ').substring(0, 19)
-      };
-      myComplaints.unshift(item);
-      this.setStored('my_complaints', myComplaints);
+        department: serverData.department || this.categoryDepartment(category),
+        reporter_name: currentUser ? currentUser.name : 'Citizen Reporter',
+        reporter_email: currentUser ? currentUser.email : '',
+        reported_by_me: true,
+        created_at: now,
+        updated_at: now,
+        timeline: [
+          { from_status: 'submitted', to_status: 'pending', note: 'Complaint filed by citizen.', timestamp: now }
+        ]
+      });
+      this.setStored('complaints', list);
     } catch (e) {}
   },
 
-  fallbackHandler(endpoint, options) {
+  async fallbackHandler(endpoint, options = {}) {
     const cleanEp = endpoint.replace(/^php\//, '').split('?')[0];
     const urlParams = new URLSearchParams(endpoint.includes('?') ? endpoint.split('?')[1] : '');
 
-    // 1. Session / Current User
+    // 1. Session / Current User (never auto-logs in)
     if (cleanEp === 'me.php') {
-      const user = this.getStored('current_user', this.seed.user);
+      const user = this.getStored('current_user', null);
       return {
         success: true,
         data: {
           authenticated: !!user,
-          user: user,
+          user: this.sanitizeUser(user),
           csrf_token: this.csrfToken
         }
       };
     }
 
-    // 2. Login
+    // 2. Login (strict SHA-256 verification against demo accounts + signed-up users)
     if (cleanEp === 'login.php') {
-      let email = 'citizen@safecity.org';
-      if (options.body) {
-        try {
-          const b = (options.body instanceof FormData) ? Object.fromEntries(options.body.entries()) : JSON.parse(options.body);
-          email = b.email || email;
-        } catch (e) {}
+      const b = await this.parseRequestBody(options.body);
+      const email = String(b.email || '').trim().toLowerCase();
+      const password = String(b.password || '');
+
+      if (!email || !password) {
+        return { success: false, status: 422, message: 'Invalid email or password.' };
       }
-      const isOfficer = email.includes('officer');
-      const u = isOfficer ? this.seed.officer : this.seed.user;
-      this.setStored('current_user', u);
+
+      const pwdHash = await this.hashPassword(password);
+      const matched = this.getAllStaticUsers().find(
+        u => u.email.toLowerCase() === email && u.password_hash === pwdHash
+      );
+
+      if (!matched) {
+        return { success: false, status: 401, message: 'Invalid email or password.' };
+      }
+
+      const safeUser = this.sanitizeUser(matched);
+      // Merge saved emergency contacts if user updated them earlier
+      const savedEC = this.getStored('emergency_contacts', null);
+      if (savedEC && savedEC.primary_phone) {
+        safeUser.emergency_contact_name = savedEC.primary_name || safeUser.emergency_contact_name;
+        safeUser.emergency_contact_phone = savedEC.primary_phone;
+      }
+
+      this.setStored('current_user', safeUser);
       return {
         success: true,
-        message: 'Login successful',
-        data: { user: u }
+        message: 'Sign in successful. Welcome back, ' + safeUser.name + '!',
+        data: { user: safeUser, csrf_token: this.csrfToken }
       };
     }
 
-    // 3. Logout
+    // 3. Signup (stores SHA-256 hash only)
+    if (cleanEp === 'signup.php') {
+      const b = await this.parseRequestBody(options.body);
+      const name = String(b.name || '').trim();
+      const email = String(b.email || '').trim().toLowerCase();
+      const password = String(b.password || '');
+      const role = (b.role === 'officer') ? 'officer' : 'citizen';
+
+      if (name.length < 2) {
+        return { success: false, status: 422, message: 'Full name must be at least 2 characters.' };
+      }
+      if (!email || !email.includes('@')) {
+        return { success: false, status: 422, message: 'Please enter a valid email address.' };
+      }
+      if (password.length < 6) {
+        return { success: false, status: 422, message: 'Password must be at least 6 characters.' };
+      }
+
+      if (this.getAllStaticUsers().some(u => u.email.toLowerCase() === email)) {
+        return { success: false, status: 409, message: 'This email address is already registered. Please sign in instead.' };
+      }
+
+      const customUsers = this.getStored('users', []);
+      const pwdHash = await this.hashPassword(password);
+      const nextId = this.getAllStaticUsers().reduce((m, u) => Math.max(m, u.id || 0), 0) + 1;
+
+      const newUser = {
+        id: nextId,
+        name,
+        email,
+        password_hash: pwdHash,
+        role,
+        phone: String(b.phone || '').trim(),
+        emergency_contact_name: String(b.emergency_contact_name || '').trim(),
+        emergency_contact_phone: String(b.emergency_contact_phone || '').trim(),
+        created_at: new Date().toISOString().replace('T', ' ').substring(0, 19)
+      };
+
+      customUsers.push(newUser);
+      this.setStored('users', customUsers);
+
+      if (newUser.emergency_contact_phone) {
+        this.setStored('emergency_contacts', {
+          primary_name: newUser.emergency_contact_name || 'Emergency Contact',
+          primary_phone: newUser.emergency_contact_phone,
+          secondary_name: '',
+          secondary_phone: ''
+        });
+      }
+
+      const safeUser = this.sanitizeUser(newUser);
+      this.setStored('current_user', safeUser);
+      return {
+        success: true,
+        message: 'Account created! Welcome to SafeCity, ' + safeUser.name + '!',
+        data: { user: safeUser, csrf_token: this.csrfToken }
+      };
+    }
+
+    // 4. Logout
     if (cleanEp === 'logout.php') {
       this.setStored('current_user', null);
       return { success: true, message: 'Logged out successfully.' };
     }
 
-    // 4. Dashboard Stats
+    // 5. Dashboard Stats
     if (cleanEp === 'get_dashboard_stats.php') {
-      const complaints = this.getAllComplaintsMerged();
+      const complaints = this.getComplaintsStore();
       const total = complaints.length;
       const pending = complaints.filter(c => c.status === 'pending').length;
       const inProg = complaints.filter(c => c.status === 'in_progress').length;
@@ -379,7 +836,7 @@ const API = {
             fixed_complaints: fixed,
             high_severity: complaints.filter(c => c.severity >= 4).length,
             resolution_rate: total > 0 ? Math.round((fixed / total) * 100) : 0,
-            active_sos_alerts: 0,
+            active_sos_alerts: this.getStored('sos_alerts', []).filter(a => a.status === 'triggered').length,
             safe_places_count: this.seed.places.length
           },
           categories: [
@@ -395,37 +852,82 @@ const API = {
       };
     }
 
-    // 5. Get Routes
+    // 6. Get Routes
     if (cleanEp === 'get_routes.php') {
       const storedRoutes = this.getStored('routes', this.seed.routes);
       return {
         success: true,
         data: {
           routes: storedRoutes,
-          weights: { lighting: 0.20, crowd: 0.15, incident: 0.25, help_access: 0.15, time: 0.10, road_condition: 0.10, community_signal: 0.05 }
+          weights: this.WEIGHTS
         }
       };
     }
 
-    // 6. Get Complaints
+    // 7. Get Complaints (single source of truth with real filtering)
     if (cleanEp === 'get_complaints.php') {
       const userOnly = urlParams.get('user_only') === '1';
-      const myComplaints = this.getStored('my_complaints', []);
-      const allComplaints = this.getAllComplaintsMerged();
+      const status = urlParams.get('status') || '';
+      const category = urlParams.get('category') || '';
+      const severity = urlParams.get('severity') ? parseInt(urlParams.get('severity'), 10) : null;
+      const limit = parseInt(urlParams.get('limit') || '100', 10);
 
-      const resultList = (userOnly && myComplaints.length > 0) ? myComplaints : allComplaints;
+      let list = this.getComplaintsStore();
+      const currentUser = this.getStored('current_user', null);
+
+      if (userOnly) {
+        list = list.filter(c => {
+          if (c.reported_by_me) return true;
+          if (currentUser && c.reporter_email && c.reporter_email.toLowerCase() === currentUser.email.toLowerCase()) {
+            return true;
+          }
+          return false;
+        });
+      }
+      if (status) list = list.filter(c => c.status === status);
+      if (category) list = list.filter(c => c.category === category);
+      if (severity) list = list.filter(c => Number(c.severity) === severity);
 
       return {
         success: true,
-        data: { complaints: resultList, total: resultList.length }
+        data: { complaints: list.slice(0, limit), total: list.length }
       };
     }
 
-    // 7. Get Status / Tracking
+    // 8. Get Single Complaint (Officer Inspection Modal)
+    if (cleanEp === 'get_complaint.php') {
+      const id = urlParams.get('id') ? parseInt(urlParams.get('id'), 10) : null;
+      const code = (urlParams.get('code') || '').trim().toUpperCase();
+      const list = this.getComplaintsStore();
+      const c = list.find(item => (code && (item.complaint_code || '').toUpperCase() === code) || (id && Number(item.id) === id));
+
+      if (!c) {
+        return { success: false, status: 404, message: 'No complaint found with this tracking code.' };
+      }
+
+      return {
+        success: true,
+        data: {
+          complaint: c,
+          history: c.timeline || []
+        }
+      };
+    }
+
+    // 9. Get Status / Public Tracking (strict match, never returns [0] on invalid code)
     if (cleanEp === 'get_status.php') {
-      const code = urlParams.get('code') || 'SC-2026-1001';
-      const allComplaints = this.getAllComplaintsMerged();
-      const c = allComplaints.find(item => item.complaint_code.toUpperCase() === code.toUpperCase()) || allComplaints[0];
+      const rawCode = (urlParams.get('code') || '').trim();
+      if (!rawCode) {
+        return { success: false, status: 400, message: 'Please enter a valid complaint tracking code.' };
+      }
+      const normalized = rawCode.toUpperCase();
+      const list = this.getComplaintsStore();
+      const c = list.find(item => (item.complaint_code || '').trim().toUpperCase() === normalized);
+
+      if (!c) {
+        return { success: false, status: 404, message: 'No complaint found with this tracking code.' };
+      }
+
       return {
         success: true,
         data: {
@@ -435,140 +937,404 @@ const API = {
           description: c.description,
           location: { latitude: c.latitude, longitude: c.longitude, address: c.address },
           severity: c.severity,
-          priority_score: c.priority_score || 80,
-          photo_path: c.photo_path,
+          priority_score: c.priority_score || 60,
+          priority_level: c.priority_level || 'Medium',
+          photo_path: c.photo_path || this.categoryDemoPhoto(c.category),
           status: c.status,
-          department: c.department || 'Municipal Engineering',
+          department: c.department || this.categoryDepartment(c.category),
+          associated_route: c.segment_name ? `${c.route_name} (${c.segment_name})` : (c.route_name || null),
           repair_evidence_photo: c.repair_evidence_photo || null,
           repair_notes: c.repair_notes || null,
+          recalculated_at: c.recalculated_at || null,
           timeline: c.timeline || [
             { from_status: 'submitted', to_status: c.status, note: 'Status recorded in city ledger.', timestamp: c.created_at }
           ],
-          created_at: c.created_at
+          created_at: c.created_at,
+          updated_at: c.updated_at || c.created_at
         }
       };
     }
 
-    // 8. Save Complaint
+    // 10. Save Complaint (resizes photo + stores in single store + matches category fallback photo)
     if (cleanEp === 'save_complaint.php') {
-      let b = {};
-      if (options.body instanceof FormData) {
-        b = Object.fromEntries(options.body.entries());
-      } else if (typeof options.body === 'string') {
-        try { b = JSON.parse(options.body); } catch (e) {}
+      const b = await this.parseRequestBody(options.body);
+      const list = this.getComplaintsStore();
+      const category = b.category || 'pothole';
+      const severity = Math.max(1, Math.min(5, parseInt(b.severity, 10) || 3));
+      const priority = this.computePriority(severity, category);
+
+      // Generate unique complaint code
+      let randomCode = '';
+      do {
+        randomCode = 'SC-2026-' + Math.floor(1000 + Math.random() * 9000);
+      } while (list.some(item => (item.complaint_code || '').toUpperCase() === randomCode));
+
+      // Handle uploaded photo (resized data URL preferred)
+      let photoPath = null;
+      if (b.photo_data_url && String(b.photo_data_url).startsWith('data:image/')) {
+        photoPath = b.photo_data_url;
+      } else if (b.photo instanceof File && b.photo.size > 0) {
+        try {
+          photoPath = await this.resizeImageToDataUrl(b.photo, 800, 0.7);
+        } catch (err) {
+          photoPath = null;
+        }
+      }
+      if (!photoPath) {
+        photoPath = this.categoryDemoPhoto(category);
       }
 
-      const randomCode = 'SC-2026-' + Math.floor(1000 + Math.random() * 9000);
-      const complaints = this.getStored('complaints', this.seed.complaints);
-      const myComplaints = this.getStored('my_complaints', []);
+      const lat = parseFloat(b.latitude) || 25.5941;
+      const lng = parseFloat(b.longitude) || 85.1376;
 
+      // Detect closest route corridor (within ~500 m) for linkage info
+      const routes = this.getStored('routes', this.seed.routes);
+      let linkedRouteName = null;
+      let minDist = Infinity;
+      routes.forEach(r => {
+        const d = this.pointToPolylineMeters(lat, lng, r.coordinates);
+        if (d < 500 && d < minDist) {
+          minDist = d;
+          linkedRouteName = r.route_name;
+        }
+      });
+
+      const currentUser = this.getStored('current_user', null);
+      const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
       const newC = {
-        id: complaints.length + 1,
+        id: this.getNextComplaintId(list),
         complaint_code: randomCode,
-        category: b.category || 'pothole',
-        title: b.title || 'Reported Civic Issue',
-        description: b.description || 'Observed hazard affecting commute.',
-        latitude: parseFloat(b.latitude) || 12.9738,
-        longitude: parseFloat(b.longitude) || 77.6055,
-        address: b.address || 'Selected Street Location',
-        severity: parseInt(b.severity) || 3,
-        priority_score: 75,
-        priority_level: 'High',
+        category,
+        title: String(b.title || 'Reported Civic Issue').trim(),
+        description: String(b.description || 'Observed hazard affecting commute.').trim(),
+        latitude: lat,
+        longitude: lng,
+        address: String(b.address || 'Patna, Bihar').trim(),
+        severity,
+        priority_score: priority.score,
+        priority_level: priority.level,
         status: 'pending',
-        photo_path: 'assets/demo_pothole.jpg',
-        created_at: new Date().toISOString().replace('T', ' ').substring(0, 19),
+        department: this.categoryDepartment(category),
+        photo_path: photoPath,
+        assigned_officer: 'Unassigned',
+        reporter_name: currentUser ? currentUser.name : 'Citizen Reporter',
+        reporter_email: currentUser ? currentUser.email : '',
+        reported_by_me: true,
+        route_name: linkedRouteName,
+        segment_name: linkedRouteName ? `${linkedRouteName} Corridor` : null,
+        created_at: now,
+        updated_at: now,
         timeline: [
-          { from_status: 'submitted', to_status: 'pending', note: 'Complaint logged via citizen portal.', timestamp: new Date().toISOString() }
+          { from_status: 'submitted', to_status: 'pending', note: 'Complaint logged via citizen portal.', timestamp: now }
         ]
       };
 
-      complaints.unshift(newC);
-      myComplaints.unshift(newC);
-      this.setStored('complaints', complaints);
-      this.setStored('my_complaints', myComplaints);
-
-      return {
-        success: true,
-        message: 'Complaint successfully registered',
-        data: { complaint_code: randomCode, priority_score: 75 }
-      };
-    }
-
-    // 9. Update Status (Officer Recalculation Engine)
-    if (cleanEp === 'update_status.php') {
-      let b = {};
-      if (options.body instanceof FormData) {
-        b = Object.fromEntries(options.body.entries());
-      } else if (typeof options.body === 'string') {
-        try { b = JSON.parse(options.body); } catch (e) {}
+      list.unshift(newC);
+      const saved = this.setStored('complaints', list);
+      if (!saved && photoPath.startsWith('data:image/')) {
+        // Retry without oversized image so complaint itself is never lost
+        newC.photo_path = this.categoryDemoPhoto(category);
+        this.setStored('complaints', list);
       }
 
-      const cId = parseInt(b.complaint_id) || 1;
-      const newStatus = b.status || 'fixed';
-      const complaints = this.getAllComplaintsMerged();
-      const c = complaints.find(item => item.id === cId) || complaints[0];
-
-      c.status = newStatus;
-      c.repair_notes = b.note || 'Work verified by municipal field inspector.';
-      c.repair_evidence_photo = 'assets/demo_repair_streetlight.jpg';
-      if (!c.timeline) c.timeline = [];
-      c.timeline.push({
-        from_status: 'in_progress',
-        to_status: newStatus,
-        note: c.repair_notes,
-        evidence_photo: c.repair_evidence_photo,
-        timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19)
-      });
-      this.setStored('complaints', complaints);
-
-      // Signature Feature: Recalculate Route B lighting on fix!
-      const routes = this.getStored('routes', this.seed.routes);
-      routes[1].safety_score = 86.4;
-      routes[1].factors.lighting.score = 88;
-      routes[1].rating_label = 'Safety Score Improved Following Municipal Repair';
-      routes[1].rating_badge = 'safe';
-      this.setStored('routes', routes);
-
       return {
         success: true,
-        message: 'Status updated and corridor safety recalculated!',
+        message: 'Complaint successfully registered! Tracking ID: ' + randomCode,
         data: {
-          recalculation: {
-            recalculated: true,
-            reason: 'Lighting score improved from 50.0 to 88.0 following verified repair of municipal streetlight.'
-          }
+          complaint_id: newC.id,
+          complaint_code: randomCode,
+          category,
+          severity,
+          priority_score: priority.score,
+          priority_level: priority.level,
+          department: newC.department,
+          photo_path: newC.photo_path
         }
       };
     }
 
-    // 10. Safe Places
-    if (cleanEp === 'get_places.php') {
-      return { success: true, data: { places: this.seed.places } };
-    }
+    // 11. Update Status (Officer Console: single source of truth + category-specific recalculation ONLY on 'fixed')
+    if (cleanEp === 'update_status.php') {
+      const b = await this.parseRequestBody(options.body);
+      const cId = b.complaint_id ? parseInt(b.complaint_id, 10) : null;
+      const cCode = String(b.complaint_code || '').trim().toUpperCase();
+      const newStatus = String(b.status || '').trim();
+      const note = String(b.note || 'Status updated by municipal verification officer.').trim();
 
-    // 11. SOS Alert
-    if (cleanEp === 'save_sos.php') {
+      const validStatuses = ['pending', 'in_progress', 'fixed', 'rejected'];
+      if (!validStatuses.includes(newStatus)) {
+        return { success: false, status: 422, message: 'Invalid status selected.' };
+      }
+
+      const list = this.getComplaintsStore();
+      const c = list.find(item => (cCode && (item.complaint_code || '').toUpperCase() === cCode) || (cId && Number(item.id) === cId));
+
+      if (!c) {
+        return { success: false, status: 404, message: 'Complaint record not found.' };
+      }
+
+      const oldStatus = c.status;
+      const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
+
+      // Resize repair evidence photo if uploaded
+      let repairPhoto = null;
+      if (b.repair_evidence_photo instanceof File && b.repair_evidence_photo.size > 0) {
+        try {
+          repairPhoto = await this.resizeImageToDataUrl(b.repair_evidence_photo, 800, 0.7);
+        } catch (err) {
+          repairPhoto = null;
+        }
+      } else if (typeof b.repair_evidence_photo === 'string' && b.repair_evidence_photo.startsWith('data:image/')) {
+        repairPhoto = b.repair_evidence_photo;
+      }
+
+      if (!repairPhoto && newStatus === 'fixed' && !c.repair_evidence_photo) {
+        repairPhoto = this.categoryRepairPhoto(c.category);
+      }
+
+      c.status = newStatus;
+      c.repair_notes = note;
+      c.updated_at = now;
+      if (repairPhoto) {
+        c.repair_evidence_photo = repairPhoto;
+      }
+      if (!Array.isArray(c.timeline)) c.timeline = [];
+      c.timeline.push({
+        from_status: oldStatus,
+        to_status: newStatus,
+        note,
+        evidence_photo: repairPhoto || undefined,
+        timestamp: now
+      });
+
+      // Save updated complaint into the single source of truth
+      let recalcResult = {
+        recalculated: false,
+        message: 'Route scores recalculate only when a complaint is verified as Fixed.'
+      };
+
+      // Recalculate ONLY when status changes to 'fixed'
+      if (newStatus === 'fixed') {
+        const routes = this.getStored('routes', this.seed.routes);
+        const factorKey = (c.category === 'broken_streetlight' || c.category === 'poor_lighting')
+          ? 'lighting'
+          : (['pothole', 'damaged_footpath', 'waterlogging'].includes(c.category) ? 'road_condition' : 'incident_history');
+
+        const factorLabel = factorKey === 'lighting'
+          ? 'Lighting'
+          : (factorKey === 'road_condition' ? 'Road condition' : 'Incident-history');
+
+        const boost = 10 + (Number(c.severity) || 3) * 3; // scaled by real severity
+        let affectedRoutes = [];
+
+        routes.forEach(r => {
+          const distMeters = this.pointToPolylineMeters(Number(c.latitude), Number(c.longitude), r.coordinates);
+          if (distMeters <= 500 && r.factors && r.factors[factorKey]) {
+            const oldFactor = Number(r.factors[factorKey].score) || 60;
+            const newFactor = Math.min(95, Math.round((oldFactor + boost) * 10) / 10);
+            const oldOverall = Number(r.safety_score) || this.getWeightedScore(r.factors);
+
+            r.factors[factorKey].score = newFactor;
+            const newOverall = this.getWeightedScore(r.factors);
+            r.safety_score = newOverall;
+
+            const reasonText = `${factorLabel} score improved from ${oldFactor.toFixed(1)} to ${newFactor.toFixed(1)} following verified repair of ${c.category.replace(/_/g, ' ')} (${c.complaint_code}). Overall score: ${oldOverall.toFixed(1)} → ${newOverall.toFixed(1)}.`;
+            r.factors[factorKey].desc = reasonText;
+
+            if (!Array.isArray(r.recalculation_notices)) r.recalculation_notices = [];
+            r.recalculation_notices.unshift({
+              complaint_code: c.complaint_code,
+              factor: factorKey,
+              old_score: oldFactor,
+              new_score: newFactor,
+              timestamp: now,
+              reason: reasonText
+            });
+
+            affectedRoutes.push({
+              route_name: r.route_name,
+              factor: factorKey,
+              old_factor: oldFactor,
+              new_factor: newFactor,
+              old_overall: oldOverall,
+              new_overall: newOverall,
+              reason: reasonText
+            });
+          }
+        });
+
+        if (affectedRoutes.length > 0) {
+          c.recalculated_at = now;
+          this.setStored('routes', routes);
+          recalcResult = {
+            recalculated: true,
+            affected_routes: affectedRoutes,
+            reason: affectedRoutes[0].reason
+          };
+        } else {
+          recalcResult = {
+            recalculated: false,
+            message: 'No stored route corridor passes within 500 m of this complaint; live routes will automatically reflect the fix.'
+          };
+        }
+      }
+
+      const saved = this.setStored('complaints', list);
+      if (!saved && repairPhoto && repairPhoto.startsWith('data:image/')) {
+        c.repair_evidence_photo = this.categoryRepairPhoto(c.category);
+        this.setStored('complaints', list);
+      }
+
       return {
         success: true,
-        message: 'SOS Alert logged',
-        data: { alert_id: Math.floor(Math.random() * 100), timestamp: new Date().toISOString() }
+        message: newStatus === 'fixed'
+          ? `Complaint ${c.complaint_code} marked as Fixed!`
+          : `Complaint ${c.complaint_code} updated to ${newStatus.replace('_', ' ')}.`,
+        data: {
+          complaint_id: c.id,
+          complaint_code: c.complaint_code,
+          old_status: oldStatus,
+          new_status: newStatus,
+          repair_evidence_photo: c.repair_evidence_photo || null,
+          recalculation: recalcResult
+        }
       };
     }
 
-    // Default generic fallback
+    // 12. Safe Places (Patna seed directory)
+    if (cleanEp === 'get_places.php') {
+      const type = urlParams.get('type') || 'all';
+      let places = this.clone(this.seed.places);
+      if (type && type !== 'all') {
+        places = places.filter(p => p.type === type);
+      }
+      return { success: true, data: { places, total: places.length } };
+    }
+
+    // 13. Road Ratings (read + save in localStorage for static mode route scoring!)
+    if (cleanEp === 'get_ratings.php') {
+      const reviews = this.getStored('ratings', this.seed.ratings);
+      const total = reviews.length;
+      const avg = key => total > 0
+        ? Math.round((reviews.reduce((sum, r) => sum + (Number(r[key]) || 0), 0) / total) * 10) / 10
+        : 0;
+      return {
+        success: true,
+        data: {
+          stats: {
+            total_reviews: total,
+            avg_rating: avg('rating'),
+            avg_lighting: avg('lighting_rating'),
+            avg_pavement: avg('pavement_rating')
+          },
+          reviews
+        }
+      };
+    }
+
+    if (cleanEp === 'save_rating.php') {
+      const b = await this.parseRequestBody(options.body);
+      const currentUser = this.getStored('current_user', null);
+      const reviews = this.getStored('ratings', this.seed.ratings);
+      const nextId = reviews.reduce((m, r) => Math.max(m, r.id || 0), 0) + 1;
+      const newRating = {
+        id: nextId,
+        road_name: String(b.road_name || 'Rated Corridor').trim(),
+        latitude: parseFloat(b.latitude) || 25.5941,
+        longitude: parseFloat(b.longitude) || 85.1376,
+        rating: Math.max(1, Math.min(5, parseInt(b.rating, 10) || 3)),
+        lighting_rating: Math.max(1, Math.min(5, parseInt(b.lighting_rating, 10) || 3)),
+        pavement_rating: Math.max(1, Math.min(5, parseInt(b.pavement_rating, 10) || 3)),
+        footfall_rating: b.footfall_rating ? Math.max(1, Math.min(5, parseInt(b.footfall_rating, 10))) : null,
+        review: String(b.review || '').trim(),
+        reviewer_name: currentUser ? currentUser.name : 'Citizen Reviewer',
+        created_at: new Date().toISOString().replace('T', ' ').substring(0, 19)
+      };
+      reviews.unshift(newRating);
+      this.setStored('ratings', reviews);
+      return {
+        success: true,
+        message: `Thank you! Your rating for "${newRating.road_name}" has been added to safety scoring.`,
+        data: { id: nextId }
+      };
+    }
+
+    // 14. SOS Alert Logging
+    if (cleanEp === 'save_sos.php') {
+      const b = await this.parseRequestBody(options.body);
+      const alerts = this.getStored('sos_alerts', []);
+      const alertId = alerts.length + 1;
+      const now = new Date().toISOString();
+      alerts.unshift({
+        alert_id: alertId,
+        status: b.status || 'triggered',
+        latitude: b.latitude || null,
+        longitude: b.longitude || null,
+        timestamp: now
+      });
+      this.setStored('sos_alerts', alerts.slice(0, 20));
+      return {
+        success: true,
+        message: b.status === 'cancelled'
+          ? 'SOS alert cancelled.'
+          : 'Alert ready — tap SMS/WhatsApp to send your live location.',
+        data: { alert_id: alertId, timestamp: now }
+      };
+    }
+
+    // 15. AI Assist (Rule-based heuristic in static mode)
+    if (cleanEp === 'ai_assist.php') {
+      const b = await this.parseRequestBody(options.body);
+      const text = String(b.description || '').toLowerCase();
+      let category = 'other';
+      let severity = 3;
+      let title = 'Civic infrastructure issue requiring attention';
+
+      if (text.includes('light') || text.includes('dark') || text.includes('lamp')) {
+        category = 'broken_streetlight';
+        severity = 4;
+        title = 'Non-functional streetlight causing dark stretch';
+      } else if (text.includes('pothole') || text.includes('crater') || text.includes('road')) {
+        category = 'pothole';
+        severity = 4;
+        title = 'Hazardous pothole damaging roadway surface';
+      } else if (text.includes('drain') || text.includes('manhole') || text.includes('open')) {
+        category = 'drainage';
+        severity = 5;
+        title = 'Open drainage chamber / manhole safety hazard';
+      } else if (text.includes('water') || text.includes('flood')) {
+        category = 'waterlogging';
+        severity = 3;
+        title = 'Waterlogging obstructing road movement';
+      } else if (text.includes('garbage') || text.includes('trash') || text.includes('waste')) {
+        category = 'garbage';
+        severity = 2;
+        title = 'Garbage accumulation obstructing pedestrian path';
+      } else if (text.includes('footpath') || text.includes('sidewalk') || text.includes('paver')) {
+        category = 'damaged_footpath';
+        severity = 3;
+        title = 'Damaged footpath posing pedestrian trip risk';
+      }
+
+      return {
+        success: true,
+        data: {
+          is_ai_model: false,
+          suggested_category: category,
+          suggested_severity: severity,
+          suggested_title: title,
+          refined_description: b.description || 'Infrastructure defect reported by citizen for municipal review.',
+          explanation: 'Analyzed locally using SafeCity rule-based civic keyword heuristics (no external AI API configured).'
+        }
+      };
+    }
+
     return { success: true, message: 'Operation successful', data: {} };
   },
 
+  // Backward-compatibility alias
   getAllComplaintsMerged() {
-    const all = this.getStored('complaints', this.seed.complaints);
-    const mine = this.getStored('my_complaints', []);
-    const merged = [...mine];
-    all.forEach(item => {
-      if (!merged.find(m => m.complaint_code === item.complaint_code)) {
-        merged.push(item);
-      }
-    });
-    return merged;
+    return this.getComplaintsStore();
   },
 
   get(endpoint, params = {}) {
@@ -584,3 +1350,6 @@ const API = {
     });
   }
 };
+
+// Auto-check DATA_VERSION on script load so stale demo state resets cleanly
+API.initVersionCheck();

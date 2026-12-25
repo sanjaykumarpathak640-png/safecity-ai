@@ -1,7 +1,7 @@
 <?php
 /**
  * SafeCity AI - Safe Places (Police, Hospitals, Help Points) Endpoint
- * GET /php/get_places.php?type=all&lat=12.975&lng=77.599&radius=10
+ * GET /php/get_places.php?type=all&lat=25.5941&lng=85.1376&radius=10
  */
 
 require_once __DIR__ . '/helpers.php';

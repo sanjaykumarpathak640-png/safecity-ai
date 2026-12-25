@@ -35,6 +35,28 @@ const SafeCity = {
     if (typeof Auth !== 'undefined') {
       Auth.init();
     }
+
+    // Add subtle "Reset demo data" button to every page footer
+    this.mountResetDemoButton();
+  },
+
+  mountResetDemoButton() {
+    if (typeof API === 'undefined' || typeof API.resetDemoData !== 'function') return;
+    const footerBottom = document.querySelector('.footer-bottom');
+    if (!footerBottom || document.getElementById('btn-reset-demo-data')) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btn-reset-demo-data';
+    btn.className = 'btn btn-sm btn-secondary';
+    btn.style.cssText = 'font-size: 0.725rem; padding: 0.25rem 0.65rem; opacity: 0.85;';
+    btn.innerHTML = '<i class="fa-solid fa-rotate-left"></i> Reset demo data';
+    btn.addEventListener('click', () => {
+      if (confirm('Reset all local demo complaints, route scores, ratings, and sessions back to the original Patna seed data?')) {
+        API.resetDemoData();
+      }
+    });
+    footerBottom.appendChild(btn);
   },
 
   escape(str) {

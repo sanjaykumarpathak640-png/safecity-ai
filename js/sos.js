@@ -1,40 +1,227 @@
 /**
- * SafeCity AI - SOS Emergency Interface & Countdown Flow
+ * SafeCity AI - SOS Emergency Interface
+ * - Real continuous sweeping siren (650 Hz <-> 1300 Hz) using a single AudioContext
+ * - GPS acquisition with 10 s timeout + localStorage last-known-location fallback
+ * - Honest "Send alert" panel with SMS, WhatsApp, Web Share API, and tel: helplines
  */
 
 let countdownTimer = null;
 let secondsRemaining = 10;
 let userCoords = null;
+let coordsSource = 'none'; // 'gps' | 'last_known' | 'none'
+
+// Single shared AudioContext & active siren state
+let sharedAudioCtx = null;
+let sirenOsc = null;
+let sirenGain = null;
+let sirenSweepTimer = null;
+let isSirenPlaying = false;
 
 document.addEventListener('DOMContentLoaded', () => {
   initSosFlow();
   tryAcquireLocation();
+  renderSavedContactsBanner();
+
+  // Always stop audio when leaving or hiding the page
+  window.addEventListener('beforeunload', stopSiren);
+  window.addEventListener('pagehide', stopSiren);
 });
 
-async function tryAcquireLocation() {
+function getAudioContext() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!sharedAudioCtx) {
+    sharedAudioCtx = new Ctx();
+  }
+  if (sharedAudioCtx.state === 'suspended') {
+    sharedAudioCtx.resume().catch(() => {});
+  }
+  return sharedAudioCtx;
+}
+
+function startSiren() {
+  if (isSirenPlaying) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
   try {
-    userCoords = await SafeMap.getUserLocation();
-    const locText = document.getElementById('sos-location-text');
+    sirenOsc = ctx.createOscillator();
+    sirenGain = ctx.createGain();
+    sirenOsc.type = 'sawtooth';
+    sirenOsc.frequency.setValueAtTime(650, ctx.currentTime);
+    sirenGain.gain.setValueAtTime(0.28, ctx.currentTime);
+
+    sirenOsc.connect(sirenGain);
+    sirenGain.connect(ctx.destination);
+    sirenOsc.start();
+
+    let goingUp = true;
+    const sweepStep = () => {
+      if (!sirenOsc || !sharedAudioCtx) return;
+      const now = sharedAudioCtx.currentTime;
+      const targetFreq = goingUp ? 1300 : 650;
+      sirenOsc.frequency.cancelScheduledValues(now);
+      sirenOsc.frequency.setValueAtTime(sirenOsc.frequency.value, now);
+      sirenOsc.frequency.linearRampToValueAtTime(targetFreq, now + 0.65);
+      goingUp = !goingUp;
+    };
+
+    sweepStep();
+    sirenSweepTimer = setInterval(sweepStep, 680);
+    isSirenPlaying = true;
+    updateStopSirenButtons(true);
+  } catch (e) {
+    console.warn('Siren playback blocked or unsupported:', e);
+  }
+}
+
+function stopSiren() {
+  if (sirenSweepTimer) {
+    clearInterval(sirenSweepTimer);
+    sirenSweepTimer = null;
+  }
+  if (sirenOsc) {
+    try {
+      sirenOsc.stop();
+      sirenOsc.disconnect();
+    } catch (e) {}
+    sirenOsc = null;
+  }
+  if (sirenGain) {
+    try {
+      sirenGain.disconnect();
+    } catch (e) {}
+    sirenGain = null;
+  }
+  isSirenPlaying = false;
+  updateStopSirenButtons(false);
+}
+
+function updateStopSirenButtons(playing) {
+  document.querySelectorAll('.btn-stop-siren').forEach(btn => {
+    btn.style.display = playing ? 'inline-flex' : 'none';
+  });
+}
+
+function getEmergencyContacts() {
+  const result = [];
+  // 1. Dedicated emergency contacts saved via Profile page
+  try {
+    const saved = JSON.parse(localStorage.getItem('safecity_emergency_contacts') || 'null');
+    if (saved) {
+      if (saved.primary_phone && saved.primary_phone.trim()) {
+        result.push({ name: saved.primary_name || 'Primary Contact', phone: saved.primary_phone.trim() });
+      }
+      if (saved.secondary_phone && saved.secondary_phone.trim()) {
+        result.push({ name: saved.secondary_name || 'Secondary Contact', phone: saved.secondary_phone.trim() });
+      }
+    }
+  } catch (e) {}
+
+  // 2. Logged-in user profile fallback
+  if (result.length === 0) {
+    try {
+      const user = (typeof Auth !== 'undefined' && Auth.user)
+        ? Auth.user
+        : JSON.parse(localStorage.getItem('safecity_current_user') || 'null');
+      if (user && user.emergency_contact_phone && user.emergency_contact_phone.trim()) {
+        result.push({
+          name: user.emergency_contact_name || 'Emergency Contact',
+          phone: user.emergency_contact_phone.trim()
+        });
+      }
+    } catch (e) {}
+  }
+
+  return result;
+}
+
+function renderSavedContactsBanner() {
+  const box = document.getElementById('sos-contacts-status');
+  if (!box) return;
+  const contacts = getEmergencyContacts();
+  if (contacts.length > 0) {
+    const listText = contacts.map(c => `${SafeCity.escape(c.name)} (${SafeCity.escape(c.phone)})`).join(', ');
+    box.innerHTML = `<i class="fa-solid fa-user-check" style="color: var(--color-safe);"></i> Saved contacts: <strong>${listText}</strong> &middot; <a href="profile.html" style="color: var(--accent-cyan);">Edit</a>`;
+  } else {
+    box.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="color: var(--color-caution);"></i> No emergency contact saved yet. <a href="profile.html" style="color: var(--accent-cyan); font-weight: 600; text-decoration: underline;">Add contacts on Profile page &rarr;</a>`;
+  }
+}
+
+function getLastKnownLocation() {
+  try {
+    const raw = localStorage.getItem('safecity_last_location');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
+      return parsed;
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function tryAcquireLocation() {
+  const locText = document.getElementById('sos-location-text');
+  try {
+    const coords = await new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('Geolocation not supported.'));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const data = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy,
+            timestamp: Date.now()
+          };
+          try { localStorage.setItem('safecity_last_location', JSON.stringify(data)); } catch (e) {}
+          resolve(data);
+        },
+        err => reject(err),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    });
+
+    userCoords = coords;
+    coordsSource = 'gps';
     if (locText) {
-      locText.innerHTML = `<i class="fa-solid fa-location-dot" style="color: var(--color-safe);"></i> Location Geocoded: ${userCoords.lat.toFixed(4)}, ${userCoords.lng.toFixed(4)}`;
+      locText.innerHTML = `<i class="fa-solid fa-location-dot" style="color: var(--color-safe);"></i> Live GPS locked: <strong>${userCoords.lat.toFixed(5)}, ${userCoords.lng.toFixed(5)}</strong>`;
     }
   } catch (e) {
-    const locText = document.getElementById('sos-location-text');
-    if (locText) {
-      locText.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="color: var(--color-caution);"></i> Location access not granted. Alert will use fallback municipal sector coordinates.`;
+    const last = getLastKnownLocation();
+    if (last) {
+      userCoords = last;
+      coordsSource = 'last_known';
+      if (locText) {
+        locText.innerHTML = `<i class="fa-solid fa-clock-rotate-left" style="color: var(--color-caution);"></i> Live GPS unavailable — using last known location: <strong>${last.lat.toFixed(5)}, ${last.lng.toFixed(5)}</strong>`;
+      }
+    } else {
+      userCoords = null;
+      coordsSource = 'none';
+      if (locText) {
+        locText.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="color: var(--color-caution);"></i> Location access not granted. Allow GPS so your alert link includes live coordinates.`;
+      }
     }
   }
+}
+
+function buildSosMessage() {
+  if (userCoords && typeof userCoords.lat === 'number' && typeof userCoords.lng === 'number') {
+    return `SOS! I need help. My location: https://maps.google.com/?q=${userCoords.lat.toFixed(6)},${userCoords.lng.toFixed(6)}`;
+  }
+  return 'SOS! I need help. Please call me immediately (GPS location unavailable).';
 }
 
 function initSosFlow() {
   const giantBtn = document.getElementById('sos-trigger-btn');
   const cancelBtn = document.getElementById('sos-cancel-btn');
-  const initialView = document.getElementById('sos-initial-view');
-  const countdownView = document.getElementById('sos-countdown-view');
-  const completedView = document.getElementById('sos-completed-view');
 
   if (giantBtn) {
     giantBtn.addEventListener('click', () => {
+      // Unlock & resume the single AudioContext inside user gesture, then start continuous siren
+      getAudioContext();
       startCountdown();
     });
   }
@@ -44,23 +231,13 @@ function initSosFlow() {
       cancelSos();
     });
   }
-}
 
-function playBeep(freq = 440, duration = 0.15) {
-  try {
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + duration);
-  } catch (e) {
-    // AudioContext blocked or unsupported
-  }
+  document.querySelectorAll('.btn-stop-siren').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopSiren();
+      SafeCity.showToast('Siren stopped.', 'info');
+    });
+  });
 }
 
 function startCountdown() {
@@ -73,15 +250,17 @@ function startCountdown() {
 
   secondsRemaining = 10;
   if (display) display.textContent = secondsRemaining;
-  playBeep(880, 0.2);
+
+  // Start real continuous sweeping siren immediately and keep playing until stopped/cancelled
+  startSiren();
 
   countdownTimer = setInterval(() => {
     secondsRemaining--;
     if (display) display.textContent = secondsRemaining;
-    playBeep(secondsRemaining <= 3 ? 1200 : 660, 0.15);
 
     if (secondsRemaining <= 0) {
       clearInterval(countdownTimer);
+      countdownTimer = null;
       submitSosAlert();
     }
   }, 1000);
@@ -90,17 +269,20 @@ function startCountdown() {
 function cancelSos() {
   if (countdownTimer) {
     clearInterval(countdownTimer);
+    countdownTimer = null;
   }
+  stopSiren();
 
   const initialView = document.getElementById('sos-initial-view');
   const countdownView = document.getElementById('sos-countdown-view');
+  const completedView = document.getElementById('sos-completed-view');
 
   if (countdownView) countdownView.style.display = 'none';
+  if (completedView) completedView.style.display = 'none';
   if (initialView) initialView.style.display = 'flex';
 
-  SafeCity.showToast('SOS countdown cancelled. Your safety has been confirmed.', 'info');
+  SafeCity.showToast('SOS cancelled and siren stopped.', 'info');
 
-  // Record cancellation on backend
   const formData = new FormData();
   formData.append('status', 'cancelled');
   if (userCoords) {
@@ -110,12 +292,62 @@ function cancelSos() {
   API.post('php/save_sos.php', formData).catch(e => console.warn('Cancel log notice:', e));
 }
 
+function populateSendAlertPanel() {
+  const message = buildSosMessage();
+  const encodedMsg = encodeURIComponent(message);
+  const contacts = getEmergencyContacts();
+  const numbersRaw = contacts.map(c => c.phone.replace(/[^0-9+]/g, '')).filter(Boolean).join(',');
+
+  const msgPreview = document.getElementById('sos-message-preview');
+  if (msgPreview) msgPreview.textContent = message;
+
+  const smsBtn = document.getElementById('btn-sos-sms');
+  if (smsBtn) {
+    smsBtn.href = numbersRaw ? `sms:${numbersRaw}?body=${encodedMsg}` : `sms:?body=${encodedMsg}`;
+  }
+
+  const waBtn = document.getElementById('btn-sos-whatsapp');
+  if (waBtn) {
+    waBtn.href = `https://wa.me/?text=${encodedMsg}`;
+  }
+
+  const shareBtn = document.getElementById('btn-sos-share');
+  if (shareBtn) {
+    shareBtn.onclick = async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'Emergency SOS Alert',
+            text: message
+          });
+        } catch (err) {
+          // User closed share sheet
+        }
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(message);
+        SafeCity.showToast('Alert message copied to clipboard — paste it anywhere to share!', 'success');
+      }
+    };
+  }
+
+  const noContactNotice = document.getElementById('sos-no-contact-notice');
+  if (noContactNotice) {
+    noContactNotice.style.display = contacts.length === 0 ? 'block' : 'none';
+  }
+}
+
 async function submitSosAlert() {
   const countdownView = document.getElementById('sos-countdown-view');
   const completedView = document.getElementById('sos-completed-view');
 
   if (countdownView) countdownView.style.display = 'none';
   if (completedView) completedView.style.display = 'block';
+
+  // Ensure the siren button stays visible if siren is still playing
+  updateStopSirenButtons(isSirenPlaying);
+
+  // Build SMS / WhatsApp / Share links immediately with current or last known location
+  populateSendAlertPanel();
 
   const formData = new FormData();
   formData.append('status', 'triggered');
@@ -127,18 +359,15 @@ async function submitSosAlert() {
 
   try {
     const res = await API.post('php/save_sos.php', formData);
-    const data = res.data;
+    const data = res.data || {};
 
     const alertIdEl = document.getElementById('sos-alert-id');
     const timeEl = document.getElementById('sos-timestamp');
-
-    if (alertIdEl) alertIdEl.textContent = `ALERT #${data.alert_id}`;
+    if (alertIdEl) alertIdEl.textContent = `ALERT #${data.alert_id || 1}`;
     if (timeEl) timeEl.textContent = new Date().toLocaleTimeString();
 
-    SafeCity.showToast('SOS Alert recorded in SafeCity database (Demonstration Mode).', 'warning', 6000);
-
+    SafeCity.showToast('Alert ready — tap SMS/WhatsApp to send your live location.', 'warning', 7000);
   } catch (err) {
-    SafeCity.showToast('Error persisting SOS alert: ' + err.message, 'error');
+    SafeCity.showToast('Alert ready — tap SMS/WhatsApp to send your live location.', 'warning', 7000);
   }
 }
-

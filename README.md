@@ -233,11 +233,15 @@ Because SafeCity AI includes an automatic SQLite portable engine, you can launch
    ```powershell
    cd safecity
    ```
-2. Start the PHP built-in web server:
+2. Copy `php/config.example.php` to `php/config.php` (never commit `php/config.php` to Git; `CSRF_SECRET` is read from env or randomly generated on first run):
+   ```powershell
+   Copy-Item php\config.example.php php\config.php
+   ```
+3. Start the PHP built-in web server:
    ```powershell
    php -S localhost:8000
    ```
-3. Open your browser and navigate to:
+4. Open your browser and navigate to:
    ```text
    http://localhost:8000
    ```
@@ -247,7 +251,8 @@ Because SafeCity AI includes an automatic SQLite portable engine, you can launch
    ```text
    C:\xampp\htdocs\safecity
    ```
-2. Start **Apache** and **MySQL** in the XAMPP Control Panel.
+2. Copy `php/config.example.php` to `php/config.php` and update database credentials if needed.
+3. Start **Apache** and **MySQL** in the XAMPP Control Panel.
 3. Open **phpMyAdmin** (`http://localhost/phpmyadmin`).
 4. Create a new database named `safecity`.
 5. Import `sql/schema.sql`, then import `sql/seed.sql`.
