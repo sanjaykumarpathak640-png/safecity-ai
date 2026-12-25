@@ -1,0 +1,455 @@
+/* ==========================================================================
+   SafeCity AI — "How to Use" Scroll-Driven 3D Story
+   Editorial serif (Fraunces) + Night City Glass Theme
+   All decorative & 3D canvas layers stay pointer-events: none.
+   ========================================================================== */
+
+:root {
+  --htu-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --htu-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+body.htu-page {
+  background: #060A13;
+  color: #F1F5F9;
+  overflow-x: hidden;
+  transition: background 0.6s ease;
+}
+
+body.htu-page.htu-dusk {
+  background: #131B2E;
+}
+
+/* Thin overall scroll progress line */
+.htu-progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 1200;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.htu-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #10B981, #14B8A6, #22D3EE);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.7);
+  transition: width 0.08s linear;
+}
+
+/* Fixed full-screen 3D scene behind content (strictly non-interactive) */
+.htu-canvas-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#htu-3d-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.85s ease-out;
+}
+
+#htu-3d-canvas.is-ready {
+  opacity: 1;
+}
+
+/* Soft edge readability gradient over the 3D scene */
+.htu-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 65% 75% at 72% 52%, rgba(6, 10, 19, 0.05) 0%, rgba(6, 10, 19, 0.62) 85%),
+    linear-gradient(90deg, rgba(6, 10, 19, 0.86) 0%, rgba(6, 10, 19, 0.45) 42%, rgba(6, 10, 19, 0.08) 100%);
+  transition: opacity 0.5s ease;
+}
+
+body.htu-dusk .htu-vignette {
+  opacity: 0.72;
+}
+
+/* Scroll spacer driving the pinned 3D story (6 steps + closing beat) */
+.htu-scroll-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  pointer-events: none;
+}
+
+.htu-step-section {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 6.5rem 2rem 6.5rem;
+  max-width: 1320px;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+/* Left editorial overlay — interactive only on its button */
+.htu-story-card {
+  max-width: 440px;
+  pointer-events: auto;
+  padding: 2rem 2rem 1.85rem;
+  border-radius: 22px;
+  background: rgba(8, 13, 25, 0.64);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+}
+
+.htu-step-section.is-active .htu-story-card {
+  border-color: rgba(34, 211, 238, 0.32);
+}
+
+.htu-step-counter {
+  font-family: var(--htu-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #22D3EE;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.9rem;
+}
+
+.htu-step-counter::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #10B981;
+  box-shadow: 0 0 12px #10B981;
+}
+
+.htu-step-section[data-step="5"] .htu-step-counter::before {
+  background: #EF4444;
+  box-shadow: 0 0 12px #EF4444;
+}
+
+.htu-heading {
+  font-family: var(--htu-serif);
+  font-weight: 600;
+  font-size: clamp(2.1rem, 3.6vw, 3.15rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: #F8FAFC;
+  margin-bottom: 1rem;
+}
+
+.htu-body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.65;
+  color: #B4C0D3;
+  margin-bottom: 1.5rem;
+}
+
+.htu-try-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.2rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: #03131A;
+  background: linear-gradient(135deg, #14B8A6, #22D3EE);
+  box-shadow: 0 8px 24px rgba(20, 184, 166, 0.34);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.htu-try-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(34, 211, 238, 0.45);
+}
+
+.htu-try-btn.is-danger {
+  color: #fff;
+  background: linear-gradient(135deg, #EF4444, #DC2626);
+  box-shadow: 0 8px 24px rgba(239, 68, 68, 0.36);
+}
+
+/* Closing Section */
+.htu-closing-section {
+  min-height: 92vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6rem 1.5rem 8rem;
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.htu-closing-card {
+  pointer-events: auto;
+  max-width: 720px;
+  width: 100%;
+  text-align: center;
+  padding: 3.25rem 2.25rem;
+  border-radius: 26px;
+  background: rgba(8, 13, 25, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.6), 0 0 48px rgba(16, 185, 129, 0.14);
+}
+
+.htu-closing-card h2 {
+  font-family: var(--htu-serif);
+  font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+  font-weight: 600;
+  line-height: 1.1;
+  margin-bottom: 1rem;
+}
+
+.htu-closing-actions {
+  display: flex;
+  gap: 0.9rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 2rem;
+}
+
+/* Floating Bottom Pill Step Navigator */
+.htu-pill-nav {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.4rem;
+  border-radius: 999px;
+  background: rgba(9, 14, 26, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.htu-pill-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.htu-pill-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #B4C0D3;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.22s ease;
+}
+
+.htu-pill-btn:hover {
+  color: #F8FAFC;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.htu-pill-btn.active {
+  color: #03131A;
+  background: linear-gradient(135deg, #14B8A6, #22D3EE);
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.34);
+}
+
+.htu-pill-btn[data-step="5"].active {
+  color: #fff;
+  background: linear-gradient(135deg, #EF4444, #DC2626);
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.36);
+}
+
+/* Bottom-right Streetlights on / off toggle */
+.htu-light-toggle {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1060;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.58rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(9, 14, 26, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #F1F5F9;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  transition: all 0.22s ease;
+}
+
+.htu-light-toggle:hover {
+  border-color: rgba(245, 158, 11, 0.5);
+  color: #FCD34D;
+}
+
+.htu-light-toggle i {
+  color: #FBBF24;
+}
+
+body.htu-dusk .htu-light-toggle i {
+  color: #94A3B8;
+}
+
+/* Non-3D Fallback CSS Phone Mockups (hidden when 3D is active) */
+.htu-css-phone {
+  display: none;
+}
+
+body.htu-fallback-mode .htu-canvas-wrap,
+body.htu-fallback-mode .htu-vignette,
+body.htu-fallback-mode .htu-light-toggle {
+  display: none;
+}
+
+body.htu-fallback-mode .htu-step-section {
+  min-height: auto;
+  padding: 2rem 1.25rem;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+body.htu-fallback-mode .htu-story-card {
+  max-width: 520px;
+  flex: 1 1 320px;
+}
+
+body.htu-fallback-mode .htu-css-phone {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  min-height: 440px;
+  padding: 16px 14px;
+  border-radius: 34px;
+  background: linear-gradient(160deg, #0D1729, #080E1B);
+  border: 6px solid #1E293B;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 32px rgba(34, 211, 238, 0.14);
+  margin: 0 auto;
+  pointer-events: auto;
+}
+
+.htu-css-notch {
+  width: 72px;
+  height: 16px;
+  background: #020617;
+  border-radius: 999px;
+  margin: 0 auto 14px;
+}
+
+.htu-css-screen-title {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: #F8FAFC;
+}
+
+.htu-css-chip {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  color: #E2E8F0;
+  margin: 2px;
+}
+
+.htu-css-chip.green { background: rgba(16, 185, 129, 0.2); color: #6EE7B7; }
+.htu-css-chip.amber { background: rgba(245, 158, 11, 0.2); color: #FCD34D; }
+.htu-css-chip.red { background: rgba(239, 68, 68, 0.22); color: #FCA5A5; }
+
+.htu-css-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  margin: 8px 0;
+  overflow: hidden;
+}
+
+.htu-css-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10B981, #22D3EE);
+}
+
+/* Responsive: Mobile (360–860px) — phone above, text below */
+@media (max-width: 860px) {
+  .htu-vignette {
+    background: linear-gradient(180deg, rgba(6, 10, 19, 0.12) 0%, rgba(6, 10, 19, 0.42) 48%, rgba(6, 10, 19, 0.92) 82%);
+  }
+
+  .htu-step-section {
+    align-items: flex-end;
+    padding: 5rem 1rem 5.75rem;
+  }
+
+  .htu-story-card {
+    max-width: 100%;
+    width: 100%;
+    padding: 1.35rem 1.25rem;
+  }
+
+  .htu-heading {
+    font-size: 1.9rem;
+  }
+
+  .htu-body {
+    font-size: 0.92rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .htu-pill-nav {
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    transform: none;
+    max-width: none;
+  }
+
+  .htu-light-toggle {
+    top: 84px;
+    bottom: auto;
+    right: 12px;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.74rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .htu-story-card, .htu-progress-bar {
+    transition: none !important;
+  }
+}
