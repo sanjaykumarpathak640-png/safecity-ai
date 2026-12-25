@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS road_ratings (
     rating INTEGER NOT NULL,
     lighting_rating INTEGER DEFAULT NULL,
     pavement_rating INTEGER DEFAULT NULL,
+    footfall_rating INTEGER DEFAULT NULL,
     review TEXT DEFAULT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE

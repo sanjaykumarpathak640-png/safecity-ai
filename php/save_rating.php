@@ -16,6 +16,7 @@ $longitude = filter_var($_POST['longitude'] ?? null, FILTER_VALIDATE_FLOAT);
 $rating = filter_var($_POST['rating'] ?? null, FILTER_VALIDATE_INT);
 $lightingRating = filter_var($_POST['lighting_rating'] ?? null, FILTER_VALIDATE_INT);
 $pavementRating = filter_var($_POST['pavement_rating'] ?? null, FILTER_VALIDATE_INT);
+$footfallRating = filter_var($_POST['footfall_rating'] ?? null, FILTER_VALIDATE_INT);
 $review = cleanInput($_POST['review'] ?? '');
 
 if (empty($roadName) || strlen($roadName) < 3) {
@@ -23,6 +24,15 @@ if (empty($roadName) || strlen($roadName) < 3) {
 }
 if ($rating === false || $rating < 1 || $rating > 5) {
     jsonError('Overall rating must be between 1 and 5 stars.', 422);
+}
+if ($lightingRating === false || $lightingRating === null || $lightingRating < 1 || $lightingRating > 5) {
+    jsonError('Lighting quality rating (1-5) is required.', 422);
+}
+if ($pavementRating === false || $pavementRating === null || $pavementRating < 1 || $pavementRating > 5) {
+    jsonError('Pavement condition rating (1-5) is required.', 422);
+}
+if ($footfallRating === false || $footfallRating === null || $footfallRating < 1 || $footfallRating > 5) {
+    jsonError('Crowd / footfall rating (1-5) is required.', 422);
 }
 if ($latitude === false || $longitude === false || $latitude === null || $longitude === null) {
     jsonError('Valid geographic coordinates are required for the road rating.', 422);
@@ -38,20 +48,23 @@ try {
 
     if ($existing) {
         $lastTime = strtotime($existing['created_at']);
+        $now = date('Y-m-d H:i:s');
         if (time() - $lastTime < 86400) {
             // Update existing rating instead of flooding duplicates
             $upStmt = $db->prepare('
                 UPDATE road_ratings 
-                SET rating = ?, lighting_rating = ?, pavement_rating = ?, review = ?, latitude = ?, longitude = ?, created_at = CURRENT_TIMESTAMP
+                SET rating = ?, lighting_rating = ?, pavement_rating = ?, footfall_rating = ?, review = ?, latitude = ?, longitude = ?, created_at = ?
                 WHERE id = ?
             ');
             $upStmt->execute([
                 $rating,
-                $lightingRating ?: null,
-                $pavementRating ?: null,
+                $lightingRating,
+                $pavementRating,
+                $footfallRating,
                 $review ?: null,
                 $latitude,
                 $longitude,
+                $now,
                 $existing['id']
             ]);
 
@@ -59,15 +72,17 @@ try {
 
             jsonResponse([
                 'id' => (int)$existing['id'],
-                'updated' => true
+                'updated' => true,
+                'footfall_rating' => $footfallRating
             ], 200, "Your previous rating for '$roadName' has been updated!");
         }
     }
 
-    // Insert fresh rating
+    // Insert fresh rating with local IST timestamp
+    $now = date('Y-m-d H:i:s');
     $insStmt = $db->prepare('
-        INSERT INTO road_ratings (user_id, road_name, latitude, longitude, rating, lighting_rating, pavement_rating, review)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO road_ratings (user_id, road_name, latitude, longitude, rating, lighting_rating, pavement_rating, footfall_rating, review, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ');
     $insStmt->execute([
         $currentUser['id'],
@@ -75,9 +90,11 @@ try {
         $latitude,
         $longitude,
         $rating,
-        $lightingRating ?: null,
-        $pavementRating ?: null,
-        $review ?: null
+        $lightingRating,
+        $pavementRating,
+        $footfallRating,
+        $review ?: null,
+        $now
     ]);
 
     $ratingId = (int)$db->lastInsertId();

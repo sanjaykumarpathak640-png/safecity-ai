@@ -31,6 +31,8 @@ function getDB(): PDO {
                 PDO::ATTR_EMULATE_PREPARES   => false,
             ];
             $pdoInstance = new PDO($dsn, DB_USER, DB_PASS, $options);
+            $pdoInstance->exec("SET time_zone = '+05:30'");
+            ensureFootfallColumn($pdoInstance, 'mysql');
             return $pdoInstance;
         } catch (PDOException $e) {
             if ($driver === 'mysql') {
@@ -58,11 +60,34 @@ function getDB(): PDO {
         if ($isNewDb) {
             initSqliteDatabase($pdoInstance);
         }
+        ensureFootfallColumn($pdoInstance, 'sqlite');
 
         return $pdoInstance;
     } catch (PDOException $e) {
         error_log("SafeCity SQLite Connection Error: " . $e->getMessage());
         throw new Exception("SQLite database initialization failed: " . $e->getMessage());
+    }
+}
+
+/**
+ * Safe idempotent migration: add footfall_rating column to road_ratings if missing
+ */
+function ensureFootfallColumn(PDO $pdo, string $driver): void {
+    try {
+        if ($driver === 'sqlite') {
+            $cols = $pdo->query("PRAGMA table_info(road_ratings)")->fetchAll();
+            foreach ($cols as $c) {
+                if (($c['name'] ?? '') === 'footfall_rating') return;
+            }
+            $pdo->exec('ALTER TABLE road_ratings ADD COLUMN footfall_rating INTEGER DEFAULT NULL');
+        } else {
+            $chk = $pdo->query("SHOW COLUMNS FROM road_ratings LIKE 'footfall_rating'")->fetch();
+            if (!$chk) {
+                $pdo->exec('ALTER TABLE road_ratings ADD COLUMN footfall_rating TINYINT DEFAULT NULL AFTER pavement_rating');
+            }
+        }
+    } catch (Exception $e) {
+        error_log('Footfall column check notice: ' . $e->getMessage());
     }
 }
 

@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS `road_ratings` (
     `rating` TINYINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
     `lighting_rating` TINYINT DEFAULT NULL,
     `pavement_rating` TINYINT DEFAULT NULL,
+    `footfall_rating` TINYINT DEFAULT NULL,
     `review` TEXT DEFAULT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX `idx_road_name` (`road_name`),

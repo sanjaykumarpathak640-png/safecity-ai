@@ -80,11 +80,18 @@ function initRatingForm() {
       return;
     }
 
+    const formData = new FormData(form);
+    const lVal = parseInt(formData.get('lighting_rating'), 10);
+    const pVal = parseInt(formData.get('pavement_rating'), 10);
+    const fVal = parseInt(formData.get('footfall_rating'), 10);
+    if (!(lVal >= 1 && lVal <= 5) || !(pVal >= 1 && pVal <= 5) || !(fVal >= 1 && fVal <= 5)) {
+      SafeCity.showToast('Please select star ratings for Lighting, Pavement, and Crowd / footfall (1–5).', 'warning');
+      return;
+    }
+
     const btn = document.getElementById('btn-submit-rating');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner" style="width:14px; height:14px;"></span> Submitting...';
-
-    const formData = new FormData(form);
 
     try {
       const res = await API.post('php/save_rating.php', formData);

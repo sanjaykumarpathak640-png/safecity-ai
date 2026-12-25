@@ -17,7 +17,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
 
-  <link rel="stylesheet" href="css/how-to-use.css?v=20261226b">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226c">
+  <link rel="stylesheet" href="css/how-to-use.css?v=20261226c">
 </head>
 <body class="htu-body" data-lamp="on" data-step="0">
 
@@ -35,28 +36,42 @@
     <div class="htu-grain"></div>
   </div>
 
-  <!-- Page-Specific Header Bar (#1A120D + 1px amber line) -->
-  <header class="htu-header">
-    <div class="htu-header-inner">
-      <div class="htu-brand-wrap">
-        <a href="index.html" class="htu-logo">SafeCity AI</a>
-        <span class="htu-status-pill"><span class="dot"></span>Live demo</span>
-      </div>
+  <!-- Unified Site Navbar (identical across all 17 pages) -->
+  <header class="navbar" style="position:fixed;top:0;left:0;right:0;z-index:1200;">
+    <div class="nav-container">
+      <a href="index.html" class="brand">
+        <div class="brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <span>SafeCity AI</span>
+        <span class="sc-live-demo-pill"><span class="dot"></span>Live demo</span>
+      </a>
 
-      <nav class="htu-nav" aria-label="Primary">
-        <a href="index.html" class="htu-nav-link">Home</a>
-        <a href="report.html" class="htu-nav-link">Report</a>
-        <a href="route.html" class="htu-nav-link">SafeRoute</a>
-        <a href="heatmap.html" class="htu-nav-link">Heatmap</a>
-        <a href="places.html" class="htu-nav-link">Places</a>
-        <a href="track.html" class="htu-nav-link">Track</a>
-        <a href="how-to-use.html" class="htu-nav-link active">How to Use</a>
-        <a href="sos.html" class="htu-nav-link is-sos">SOS</a>
-        <button type="button" id="htu-header-lamp" class="htu-icon-pill" aria-label="Toggle desk lamp">
-          <i class="fa-solid fa-sun"></i>
-        </button>
-        <a href="route.html" class="htu-cream-btn">Open SafeRoute</a>
-      </nav>
+      <ul class="nav-links">
+        <li><a href="index.html" class="nav-link">Home</a></li>
+        <li><a href="report.html" class="nav-link">Report</a></li>
+        <li><a href="route.html" class="nav-link">SafeRoute</a></li>
+        <li class="sc-mid-link"><a href="heatmap.html" class="nav-link">Heatmap</a></li>
+        <li class="sc-mid-link"><a href="places.html" class="nav-link">Places</a></li>
+        <li class="sc-mid-link"><a href="track.html" class="nav-link">Track</a></li>
+        <li class="sc-more-wrap">
+          <button type="button" class="sc-more-btn" aria-haspopup="true" aria-expanded="false">More &#9662;</button>
+          <div class="sc-more-menu" role="menu">
+            <a href="heatmap.html" role="menuitem">Heatmap</a>
+            <a href="places.html" role="menuitem">Places</a>
+            <a href="track.html" role="menuitem">Track</a>
+          </div>
+        </li>
+        <li><a href="how-to-use.html" class="nav-link active">How to Use</a></li>
+        <li><a href="sos.html" class="nav-link is-sos-pill"><i class="fa-solid fa-bell"></i> SOS</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <div id="nav-auth-container">
+          <a href="login.html" class="btn btn-sm btn-outline">Log In</a>
+          <a href="signup.html" class="btn btn-sm btn-primary">Sign Up</a>
+        </div>
+        <button type="button" id="sc-hdr-lamp-btn" class="sc-hdr-lamp" aria-label="Toggle desk lamp"><i class="fa-solid fa-sun"></i></button>
+        <button class="mobile-menu-btn" aria-label="Toggle navigation"><i class="fa-solid fa-bars"></i></button>
+      </div>
     </div>
   </header>
 
@@ -146,9 +161,12 @@
   </footer>
 
   <!-- GSAP 3 + ScrollTrigger from cdn.jsdelivr.net (NO Three.js) -->
+  <script src="js/api.js?v=20261226c" defer></script>
+  <script src="js/auth.js?v=20261226c" defer></script>
+  <script src="js/app.js?v=20261226c" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
-  <script src="js/how-to-use.js?v=20261226b" defer></script>
-  <script src="js/desk3d.js?v=20261226b" defer></script>
+  <script src="js/how-to-use.js?v=20261226c" defer></script>
+  <script src="js/desk3d.js?v=20261226c" defer></script>
 </body>
 </html>

@@ -199,8 +199,9 @@ function logAudit(?int $userId, string $action, string $entityType, ?int $entity
     try {
         $db = getDB();
         $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
-        $stmt = $db->prepare('INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details, ip_address) VALUES (?, ?, ?, ?, ?, ?)');
-        $stmt->execute([$userId, $action, $entityType, $entityId, $details, $ip]);
+        $now = date('Y-m-d H:i:s');
+        $stmt = $db->prepare('INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details, ip_address, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        $stmt->execute([$userId, $action, $entityType, $entityId, $details, $ip, $now]);
     } catch (Exception $e) {
         error_log("Audit log failed: " . $e->getMessage());
     }
@@ -212,7 +213,7 @@ function logAudit(?int $userId, string $action, string $entityType, ?int $entity
  */
 function recalculateRoadSegmentForComplaint(int $complaintId, string $newStatus, string $note, ?string $evidencePath = null): array {
     $db = getDB();
-    $stmt = $db->prepare('SELECT id, category, associated_segment_id, severity FROM complaints WHERE id = ?');
+    $stmt = $db->prepare('SELECT id, complaint_code, category, associated_segment_id, severity FROM complaints WHERE id = ?');
     $stmt->execute([$complaintId]);
     $complaint = $stmt->fetch();
 
@@ -242,27 +243,13 @@ function recalculateRoadSegmentForComplaint(int $complaintId, string $newStatus,
     $reason = '';
 
     if ($newStatus === 'fixed') {
+        $catLabel = str_replace('_', ' ', $category);
         if ($category === 'broken_streetlight') {
-            // Restore lighting to favorable score (up to 92.00)
             $newLighting = min(92.00, max($segment['baseline_lighting'], $oldLighting + 35.00));
-            $reason = sprintf(
-                "Lighting score improved from %.1f to %.1f following verified repair of municipal streetlight (Complaint #%d).",
-                $oldLighting,
-                $newLighting,
-                $complaintId
-            );
         } elseif ($category === 'pothole' || $category === 'damaged_footpath') {
-            // Restore road condition factor (up to 90.00)
             $newRoad = min(90.00, max($segment['baseline_road_condition'], $oldRoad + 30.00));
-            $reason = sprintf(
-                "Road condition score improved from %.1f to %.1f following verified asphalt patch repair (Complaint #%d).",
-                $oldRoad,
-                $newRoad,
-                $complaintId
-            );
-        } else {
-            $reason = "Road condition data updated following an officer-reviewed repair record.";
         }
+        $reason = "Complaint {$complaint['complaint_code']} ({$catLabel}) was verified Fixed on this route — its penalty was removed.";
     } elseif ($newStatus === 'in_progress') {
         $reason = "Civic repair work currently in progress by municipal crew. Safety score monitoring active.";
     } elseif ($newStatus === 'pending') {
@@ -276,13 +263,14 @@ function recalculateRoadSegmentForComplaint(int $complaintId, string $newStatus,
         }
     }
 
+    $now = date('Y-m-d H:i:s');
     // Update the route segment
-    $updateStmt = $db->prepare('UPDATE route_segments SET lighting_factor = ?, road_condition_factor = ?, last_recalculated_at = CURRENT_TIMESTAMP, recalculation_reason = ? WHERE id = ?');
-    $updateStmt->execute([$newLighting, $newRoad, $reason, $segmentId]);
+    $updateStmt = $db->prepare('UPDATE route_segments SET lighting_factor = ?, road_condition_factor = ?, last_recalculated_at = ?, recalculation_reason = ? WHERE id = ?');
+    $updateStmt->execute([$newLighting, $newRoad, $now, $reason, $segmentId]);
 
-    // Stamp complaint with recalculation timestamp
-    $stampStmt = $db->prepare('UPDATE complaints SET recalculated_at = CURRENT_TIMESTAMP WHERE id = ?');
-    $stampStmt->execute([$complaintId]);
+    // Stamp complaint with local IST recalculation timestamp
+    $stampStmt = $db->prepare('UPDATE complaints SET recalculated_at = ? WHERE id = ?');
+    $stampStmt->execute([$now, $complaintId]);
 
     return [
         'recalculated'   => true,

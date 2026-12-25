@@ -25,8 +25,9 @@ if (!$reportId || !in_array($status, ['approved', 'rejected'], true)) {
 try {
     $db = getDB();
 
-    $stmt = $db->prepare('UPDATE community_reports SET status = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP WHERE id = ?');
-    $stmt->execute([$status, $officer['id'], $reportId]);
+    $now = date('Y-m-d H:i:s');
+    $stmt = $db->prepare('UPDATE community_reports SET status = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?');
+    $stmt->execute([$status, $officer['id'], $now, $reportId]);
 
     logAudit($officer['id'], 'MODERATE_REPORT', 'community_reports', $reportId, "Community report #$reportId $status");
 

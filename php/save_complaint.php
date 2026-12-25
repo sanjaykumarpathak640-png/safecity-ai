@@ -115,12 +115,13 @@ try {
         }
     } while (empty($complaintCode));
 
+    $now = date('Y-m-d H:i:s');
     // Insert complaint
     $insertSql = 'INSERT INTO complaints (
         complaint_code, user_id, category, title, description,
         latitude, longitude, address, severity, priority_score,
-        priority_level, photo_path, status, department, associated_segment_id
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+        priority_level, photo_path, status, department, associated_segment_id, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
 
     $insertStmt = $db->prepare($insertSql);
     $insertStmt->execute([
@@ -138,20 +139,23 @@ try {
         $photoPath,
         'pending',
         $department,
-        $associatedSegmentId
+        $associatedSegmentId,
+        $now,
+        $now
     ]);
 
     $complaintId = (int)$db->lastInsertId();
 
     // Insert status history
-    $histStmt = $db->prepare('INSERT INTO complaint_status_history (complaint_id, changed_by_user_id, from_status, to_status, note, is_public) VALUES (?, ?, ?, ?, ?, ?)');
+    $histStmt = $db->prepare('INSERT INTO complaint_status_history (complaint_id, changed_by_user_id, from_status, to_status, note, is_public, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
     $histStmt->execute([
         $complaintId,
         $userId,
         'submitted',
         'pending',
         'Complaint filed by citizen. Severity assessed and priority generated.',
-        1
+        1,
+        $now
     ]);
 
     if ($userId) {

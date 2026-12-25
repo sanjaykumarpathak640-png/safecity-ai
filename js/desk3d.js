@@ -73,10 +73,10 @@
     apply(on);
   }
 
-  /* 3. Active Page Highlight + Accessible "More ▾" Dropdown (900-1279px) */
+  /* 3. Active Page Highlight + Accessible "More ▾" Dropdown + Mobile Auth Mirror */
   function initUnifiedNavbar() {
     const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-    document.querySelectorAll('.navbar .nav-link, .htu-nav .htu-nav-link, .sc-more-menu a').forEach((a) => {
+    document.querySelectorAll('.navbar .nav-link, .sc-more-menu a').forEach((a) => {
       const href = (a.getAttribute('href') || '').toLowerCase();
       if (href && href === file) a.classList.add('active');
       else if (href !== file) a.classList.remove('active');
@@ -99,6 +99,23 @@
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { setOpen(false); moreBtn.focus(); }
       });
+    }
+
+    // Mirror auth controls inside mobile hamburger drawer (so <900px header never overflows!)
+    const navList = document.querySelector('.navbar .nav-links');
+    const authBox = document.getElementById('nav-auth-container');
+    if (navList && authBox) {
+      let slot = navList.querySelector('.sc-mobile-auth-slot');
+      if (!slot) {
+        slot = document.createElement('li');
+        slot.className = 'sc-mobile-auth-slot';
+        navList.appendChild(slot);
+      }
+      const syncAuth = () => {
+        slot.innerHTML = authBox.innerHTML;
+      };
+      syncAuth();
+      new MutationObserver(syncAuth).observe(authBox, { childList: true, subtree: true });
     }
   }
 
@@ -223,13 +240,14 @@
     else if (f.includes('officer')) document.querySelector('.modal-content')?.classList.add('sc-paper-card');
   }
 
-  /* 10. Auto-Updating Service Worker Registration (SKIP_WAITING + single safe reload) */
+  /* 10. Auto-Updating Service Worker Registration (NO reload on first install!) */
   function registerSW() {
     if (!('serviceWorker' in navigator) || location.protocol !== 'https:') return;
+    const hadController = !!navigator.serviceWorker.controller;
     window.addEventListener('load', () => {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading) return;
+        if (!hadController || reloading) return; // never reload first-time visitors!
         try {
           if (sessionStorage.getItem('sc_sw_reloaded') === '1') return;
           sessionStorage.setItem('sc_sw_reloaded', '1');
@@ -242,15 +260,14 @@
         const promptUpdate = (worker) => {
           if (worker) worker.postMessage({ type: 'SKIP_WAITING' });
         };
-        if (reg.waiting) promptUpdate(reg.waiting);
+        if (reg.waiting && hadController) promptUpdate(reg.waiting);
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
           nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && navigator.serviceWorker.controller) promptUpdate(nw);
+            if (nw.state === 'installed' && hadController) promptUpdate(nw);
           });
         });
-        // Reset reload flag once settled cleanly
         setTimeout(() => { try { sessionStorage.removeItem('sc_sw_reloaded'); } catch (e) {} }, 4000);
       }).catch(() => {});
     }, { once: true });

@@ -73,15 +73,17 @@ try {
         $params[] = $note;
     }
 
+    $now = date('Y-m-d H:i:s');
+    $params[] = $now;
     $params[] = $complaintId;
-    $updateSql = 'UPDATE complaints SET ' . implode(', ', $updateFields) . ', updated_at = CURRENT_TIMESTAMP WHERE id = ?';
+    $updateSql = 'UPDATE complaints SET ' . implode(', ', $updateFields) . ', updated_at = ? WHERE id = ?';
     $updateStmt = $db->prepare($updateSql);
     $updateStmt->execute($params);
 
     // Record Status History
     $historyStmt = $db->prepare('
-        INSERT INTO complaint_status_history (complaint_id, changed_by_user_id, from_status, to_status, note, is_public, evidence_photo)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO complaint_status_history (complaint_id, changed_by_user_id, from_status, to_status, note, is_public, evidence_photo, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ');
     $historyStmt->execute([
         $complaintId,
@@ -90,7 +92,8 @@ try {
         $newStatus,
         $note,
         $isPublic,
-        $repairEvidencePhoto
+        $repairEvidencePhoto,
+        $now
     ]);
 
     // Recalculate Road Segment Safety Factors ONLY when status transitions INTO or OUT OF 'fixed'
@@ -112,8 +115,9 @@ try {
         "Status updated from $oldStatus to $newStatus by Officer {$officer['name']}"
     );
 
+    $catLabel = str_replace('_', ' ', $complaint['category']);
     $responseMessage = ($newStatus === 'fixed')
-        ? "Complaint #{$complaint['complaint_code']} marked as Fixed! Road condition data updated following officer-reviewed repair record."
+        ? "Complaint {$complaint['complaint_code']} ({$catLabel}) was verified Fixed on this route — its penalty was removed."
         : "Complaint #{$complaint['complaint_code']} status successfully updated to " . ucfirst(str_replace('_', ' ', $newStatus)) . ".";
 
     jsonResponse([

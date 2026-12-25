@@ -223,7 +223,7 @@ body[data-lamp="off"] .htu-lamp-glow { opacity: 0; }
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding: 4.5rem 4vw 5.5rem;
+  padding: 5.1rem 4vw 5.5rem;
   overflow: hidden;
 }
 

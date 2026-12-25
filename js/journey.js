@@ -41,14 +41,27 @@ async function initJourneyMonitor() {
     formData.append('route_safety_score', scoreParam);
 
     const res = await API.post('php/save_journey.php', formData);
+    if (!res || !res.success || !res.data || !res.data.journey_code) {
+      throw new Error((res && res.message) || 'Could not start journey monitoring.');
+    }
     currentJourney = res.data;
 
     document.getElementById('jrn-code').textContent = currentJourney.journey_code;
-    
-    // Set share link
-    const fullShareUrl = `${window.location.origin}${window.location.pathname.replace('journey.html', '')}${currentJourney.share_url}`;
+
+    // Set share link safely (never .../undefined)
+    const baseDir = window.location.pathname.replace(/[^/]*$/, '');
+    const fullShareUrl = `${window.location.origin}${baseDir}${currentJourney.share_url}`;
     const shareInput = document.getElementById('share-link-input');
     if (shareInput) shareInput.value = fullShareUrl;
+
+    // Show transparent static demo mode note if applicable
+    if (currentJourney.is_demo_mode && shareInput && !document.getElementById('jrn-demo-note')) {
+      const note = document.createElement('div');
+      note.id = 'jrn-demo-note';
+      note.style.cssText = 'font-size:0.78rem;color:var(--text-muted);margin-top:0.5rem;';
+      note.textContent = 'Demo mode: live sharing works fully with the PHP backend (this link works in the same browser).';
+      shareInput.parentNode?.insertAdjacentElement('afterend', note);
+    }
 
     // Start timer
     startJourneyTimer(new Date());
@@ -161,6 +174,9 @@ async function initSharedJourneyView() {
 
   try {
     const res = await API.get('php/get_shared_journey.php', { token });
+    if (!res || !res.success || !res.data || !res.data.journey_code) {
+      throw new Error((res && res.message) || 'This journey link is invalid, revoked or expired.');
+    }
     const j = res.data;
 
     if (container) {
@@ -168,13 +184,16 @@ async function initSharedJourneyView() {
       const statusBadge = isCompleted
         ? '<span class="badge badge-fixed"><i class="fa-solid fa-circle-check"></i> Safely Arrived</span>'
         : '<span class="badge badge-progress"><i class="fa-solid fa-person-walking"></i> Journey Active</span>';
+      const demoNote = j.is_demo_mode
+        ? '<div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.75rem;">Demo mode: live sharing works fully with the PHP backend.</div>'
+        : '';
 
       container.innerHTML = `
         <div class="card" style="max-width: 600px; margin: 2rem auto; padding: 2rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
             <div>
               <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Trusted Contact Live View</div>
-              <h2 style="font-size: 1.5rem; font-weight: 800;">${j.traveler_name}'s Journey</h2>
+              <h2 style="font-size: 1.5rem; font-weight: 800;">${SafeCity.escape(j.traveler_name || 'Traveler')}'s Journey</h2>
             </div>
             ${statusBadge}
           </div>
@@ -184,7 +203,7 @@ async function initSharedJourneyView() {
               <i class="fa-solid fa-circle-dot" style="color: var(--accent-cyan); font-size: 1.25rem;"></i>
               <div>
                 <div style="font-size: 0.75rem; color: var(--text-muted);">Departed From</div>
-                <div style="font-weight: 600;">${SafeCity.escape(j.start_location)}</div>
+                <div style="font-weight: 600;">${SafeCity.escape(j.start_location || 'Origin')}</div>
               </div>
             </div>
 
@@ -192,22 +211,22 @@ async function initSharedJourneyView() {
               <i class="fa-solid fa-location-dot" style="color: var(--color-safe); font-size: 1.25rem;"></i>
               <div>
                 <div style="font-size: 0.75rem; color: var(--text-muted);">Destination</div>
-                <div style="font-weight: 600;">${SafeCity.escape(j.destination_location)}</div>
+                <div style="font-weight: 600;">${SafeCity.escape(j.destination_location || 'Destination')}</div>
               </div>
             </div>
 
-            <div style="display: flex; gap: 1.5rem; background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-top: 0.5rem;">
+            <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-top: 0.5rem;">
               <div>
                 <div style="font-size: 0.75rem; color: var(--text-muted);">Route Taken</div>
-                <div style="font-weight: 700; color: var(--accent-cyan);">${j.selected_route}</div>
+                <div style="font-weight: 700; color: var(--accent-cyan);">${SafeCity.escape(j.selected_route || 'Route A')}</div>
               </div>
               <div>
                 <div style="font-size: 0.75rem; color: var(--text-muted);">Safety Score</div>
-                <div style="font-weight: 700; color: var(--color-safe);">${j.route_safety_score}/100</div>
+                <div style="font-weight: 700; color: var(--color-safe);">${Number(j.route_safety_score || 0).toFixed(1)}/100</div>
               </div>
               <div>
                 <div style="font-size: 0.75rem; color: var(--text-muted);">Elapsed Time</div>
-                <div style="font-weight: 700;">${j.elapsed_minutes} mins</div>
+                <div style="font-weight: 700;">${Number(j.elapsed_minutes || 0)} mins</div>
               </div>
             </div>
           </div>
@@ -216,7 +235,8 @@ async function initSharedJourneyView() {
             <i class="fa-solid fa-shield-halved" style="font-size: 1.25rem; flex-shrink: 0;"></i>
             <div>
               <strong>Privacy-Preserving Tracking:</strong>
-              ${j.disclaimer}
+              ${SafeCity.escape(j.disclaimer || 'Verified journey status milestones only.')}
+              ${demoNote}
             </div>
           </div>
         </div>

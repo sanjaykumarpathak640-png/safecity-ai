@@ -1246,16 +1246,26 @@ const API = {
       const b = await this.parseRequestBody(options.body);
       const currentUser = this.getStored('current_user', null);
       const reviews = this.getStored('ratings', this.seed.ratings);
+      const lighting = parseInt(b.lighting_rating, 10);
+      const pavement = parseInt(b.pavement_rating, 10);
+      const footfall = parseInt(b.footfall_rating, 10);
+      const overall = parseInt(b.rating, 10);
+      if (!(overall >= 1 && overall <= 5)) {
+        return { success: false, message: 'Please select an overall rating (1–5 stars).' };
+      }
+      if (!(lighting >= 1 && lighting <= 5) || !(pavement >= 1 && pavement <= 5) || !(footfall >= 1 && footfall <= 5)) {
+        return { success: false, message: 'Please rate Lighting, Pavement, and Crowd / footfall (1–5).' };
+      }
       const nextId = reviews.reduce((m, r) => Math.max(m, r.id || 0), 0) + 1;
       const newRating = {
         id: nextId,
         road_name: String(b.road_name || 'Rated Corridor').trim(),
         latitude: parseFloat(b.latitude) || 25.5941,
         longitude: parseFloat(b.longitude) || 85.1376,
-        rating: Math.max(1, Math.min(5, parseInt(b.rating, 10) || 3)),
-        lighting_rating: Math.max(1, Math.min(5, parseInt(b.lighting_rating, 10) || 3)),
-        pavement_rating: Math.max(1, Math.min(5, parseInt(b.pavement_rating, 10) || 3)),
-        footfall_rating: b.footfall_rating ? Math.max(1, Math.min(5, parseInt(b.footfall_rating, 10))) : null,
+        rating: overall,
+        lighting_rating: lighting,
+        pavement_rating: pavement,
+        footfall_rating: footfall,
         review: String(b.review || '').trim(),
         reviewer_name: currentUser ? currentUser.name : 'Citizen Reviewer',
         created_at: this.localNowStamp()
@@ -1265,8 +1275,148 @@ const API = {
       return {
         success: true,
         message: `Thank you! Your rating for "${newRating.road_name}" has been added to safety scoring.`,
-        data: { id: nextId }
+        data: { id: nextId, footfall_rating: footfall }
       };
+    }
+
+    // 13b. Safe Journey Companion (static localStorage fallback: safecity_journeys)
+    if (cleanEp === 'save_journey.php') {
+      const b = await this.parseRequestBody(options.body);
+      const currentUser = this.getStored('current_user', null);
+      const journeys = this.getStored('journeys', []);
+      const nextId = journeys.reduce((m, j) => Math.max(m, Number(j.id) || 0), 0) + 1;
+
+      const bytes = new Uint8Array(16);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      const shareToken = Array.from(bytes).map(x => x.toString(16).padStart(2, '0')).join('');
+
+      let journeyCode = '';
+      do {
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        const cand = `JR-2026-${rand}`;
+        if (!journeys.some(j => j.journey_code === cand)) journeyCode = cand;
+      } while (!journeyCode);
+
+      const nowDate = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const toStamp = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      const startedAt = toStamp(nowDate);
+      const expiresAt = toStamp(new Date(nowDate.getTime() + 6 * 3600 * 1000));
+
+      const travelerName = currentUser && currentUser.name ? String(currentUser.name).split(' ')[0] : 'Traveler';
+      const rec = {
+        id: nextId,
+        journey_code: journeyCode,
+        share_token: shareToken,
+        share_url: `shared-journey.html?token=${shareToken}`,
+        traveler_name: travelerName,
+        start_location: String(b.start_location || 'Current Location').trim(),
+        destination_location: String(b.destination_location || 'Destination Point').trim(),
+        selected_route: String(b.selected_route || 'Route A').trim(),
+        route_safety_score: Number(parseFloat(b.route_safety_score) || 80),
+        status: 'active',
+        started_at: startedAt,
+        expires_at: expiresAt,
+        ended_at: null,
+        revoked: false
+      };
+      journeys.unshift(rec);
+      this.setStored('journeys', journeys);
+
+      return {
+        success: true,
+        message: 'Safe Journey monitoring started successfully.',
+        data: {
+          journey_id: rec.id,
+          journey_code: rec.journey_code,
+          traveler_name: rec.traveler_name,
+          start_location: rec.start_location,
+          destination: rec.destination_location,
+          destination_location: rec.destination_location,
+          selected_route: rec.selected_route,
+          route_score: rec.route_safety_score,
+          route_safety_score: rec.route_safety_score,
+          share_token: rec.share_token,
+          share_url: rec.share_url,
+          expires_at: rec.expires_at,
+          started_at: rec.started_at,
+          is_demo_mode: true
+        }
+      };
+    }
+
+    if (cleanEp === 'get_shared_journey.php') {
+      const q = endpoint.includes('?') ? new URLSearchParams(endpoint.split('?')[1]) : new URLSearchParams();
+      const token = String(q.get('token') || '').trim();
+      const journeys = this.getStored('journeys', []);
+      const j = journeys.find(item => item.share_token === token);
+      if (!j || j.revoked) {
+        return { success: false, message: 'This journey link is invalid, revoked or expired.' };
+      }
+      const parseLocal = s => {
+        const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
+        if (!m) return null;
+        return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+      };
+      const exp = parseLocal(j.expires_at);
+      if (exp && Date.now() > exp.getTime()) {
+        return { success: false, message: 'This journey link is invalid, revoked or expired.' };
+      }
+      const startDt = parseLocal(j.started_at) || new Date();
+      const endDt = j.ended_at ? (parseLocal(j.ended_at) || new Date()) : new Date();
+      const elapsedMinutes = Math.max(0, Math.round((endDt.getTime() - startDt.getTime()) / 60000));
+      return {
+        success: true,
+        message: 'Journey status verified.',
+        data: {
+          journey_code: j.journey_code,
+          traveler_name: j.traveler_name || 'Traveler',
+          start_location: j.start_location || 'Origin',
+          destination_location: j.destination_location || 'Destination',
+          selected_route: j.selected_route || 'Route A',
+          route_safety_score: Number(j.route_safety_score) || 0,
+          status: j.status || 'active',
+          started_at: j.started_at,
+          ended_at: j.ended_at || null,
+          elapsed_minutes: elapsedMinutes,
+          expires_at: j.expires_at,
+          is_demo_mode: true,
+          disclaimer: 'This interface shows journey status milestones. Continuous GPS tracking is not performed without manual check-in.'
+        }
+      };
+    }
+
+    if (cleanEp === 'update_journey.php') {
+      const b = await this.parseRequestBody(options.body);
+      const jid = parseInt(b.journey_id, 10);
+      const status = String(b.status || 'completed');
+      const journeys = this.getStored('journeys', []);
+      const idx = journeys.findIndex(item => Number(item.id) === jid);
+      if (idx === -1) return { success: false, message: 'Journey record not found.' };
+      const endedAt = (status === 'completed' || status === 'cancelled') ? this.localNowStamp() : null;
+      journeys[idx].status = status;
+      journeys[idx].ended_at = endedAt;
+      this.setStored('journeys', journeys);
+      return {
+        success: true,
+        message: `Journey marked as ${status}. Travel safe!`,
+        data: { journey_id: jid, status, ended_at: endedAt }
+      };
+    }
+
+    if (cleanEp === 'revoke_journey_share.php') {
+      const b = await this.parseRequestBody(options.body);
+      const jid = parseInt(b.journey_id, 10);
+      const journeys = this.getStored('journeys', []);
+      const idx = journeys.findIndex(item => Number(item.id) === jid);
+      if (idx === -1) return { success: false, message: 'Journey record not found.' };
+      journeys[idx].revoked = true;
+      this.setStored('journeys', journeys);
+      return { success: true, message: 'Public journey sharing link has been permanently revoked.', data: {} };
     }
 
     // 14. SOS Alert Logging

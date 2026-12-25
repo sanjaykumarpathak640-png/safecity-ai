@@ -26,7 +26,7 @@ try {
 
     $sql = "
         SELECT r.id, r.road_name, r.latitude, r.longitude, r.rating,
-               r.lighting_rating, r.pavement_rating, r.review, r.created_at,
+               r.lighting_rating, r.pavement_rating, r.footfall_rating, r.review, r.created_at,
                u.name as reviewer_name
         FROM road_ratings r
         JOIN users u ON r.user_id = u.id
@@ -45,7 +45,8 @@ try {
         SELECT COUNT(*) as total_count,
                AVG(rating) as avg_rating,
                AVG(lighting_rating) as avg_lighting,
-               AVG(pavement_rating) as avg_pavement
+               AVG(pavement_rating) as avg_pavement,
+               AVG(footfall_rating) as avg_footfall
         FROM road_ratings r
         WHERE $whereSql
     ";
@@ -62,6 +63,7 @@ try {
             'rating'          => (int)$r['rating'],
             'lighting_rating' => $r['lighting_rating'] ? (int)$r['lighting_rating'] : null,
             'pavement_rating' => $r['pavement_rating'] ? (int)$r['pavement_rating'] : null,
+            'footfall_rating' => isset($r['footfall_rating']) && $r['footfall_rating'] !== null ? (int)$r['footfall_rating'] : null,
             'review'          => $r['review'],
             'reviewer_name'   => $r['reviewer_name'],
             'created_at'      => $r['created_at']
@@ -73,7 +75,8 @@ try {
             'total_reviews' => (int)($stats['total_count'] ?? 0),
             'avg_rating'    => round((float)($stats['avg_rating'] ?? 0), 1),
             'avg_lighting'  => round((float)($stats['avg_lighting'] ?? 0), 1),
-            'avg_pavement'  => round((float)($stats['avg_pavement'] ?? 0), 1)
+            'avg_pavement'  => round((float)($stats['avg_pavement'] ?? 0), 1),
+            'avg_footfall'  => round((float)($stats['avg_footfall'] ?? 0), 1)
         ],
         'reviews' => $sanitizedReviews,
         'disclaimer' => 'Community ratings reflect perceived convenience and illumination by participating citizens. Ratings do not constitute legal or security guarantees.'

@@ -22,14 +22,15 @@ $routeScore    = filter_var($_POST['route_safety_score'] ?? 85.0, FILTER_VALIDAT
 
 $journeyCode = sprintf('JRN-%s-%04d', date('Ymd'), mt_rand(1000, 9999));
 $shareToken  = bin2hex(random_bytes(24));
-$expiresAt   = date('Y-m-d H:i:s', time() + 3 * 3600); // 3 hours validity
+$startedAt   = date('Y-m-d H:i:s');
+$expiresAt   = date('Y-m-d H:i:s', time() + 6 * 3600); // 6 hours validity
 
 try {
     $db = getDB();
 
     $stmt = $db->prepare('
-        INSERT INTO journeys (journey_code, user_id, start_location, destination_location, selected_route, route_safety_score, status, share_token, share_token_expires_at, is_share_revoked)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO journeys (journey_code, user_id, start_location, destination_location, selected_route, route_safety_score, status, share_token, share_token_expires_at, is_share_revoked, started_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ');
     $stmt->execute([
         $journeyCode,
@@ -41,7 +42,8 @@ try {
         'active',
         $shareToken,
         $expiresAt,
-        0
+        0,
+        $startedAt
     ]);
 
     $journeyId = (int)$db->lastInsertId();

@@ -52,9 +52,10 @@ try {
 
     $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
 
+    $now = date('Y-m-d H:i:s');
     $insertStmt = $db->prepare(
-        'INSERT INTO users (name, email, password, role, phone, emergency_contact_name, emergency_contact_phone) 
-         VALUES (?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO users (name, email, password, role, phone, emergency_contact_name, emergency_contact_phone, created_at) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     );
     $insertStmt->execute([
         $name,
@@ -63,7 +64,8 @@ try {
         $role,
         $phone ?: null,
         $emergencyContactName ?: null,
-        $emergencyContactPhone ?: null
+        $emergencyContactPhone ?: null,
+        $now
     ]);
 
     $userId = (int)$db->lastInsertId();

@@ -28,15 +28,17 @@ $userId    = $currentUser ? $currentUser['id'] : null;
 try {
     $db = getDB();
 
-    // Prevent spam: if triggered within past 30 seconds by same user or IP, rate limit
+    $now = date('Y-m-d H:i:s');
+    // Prevent spam: if triggered within past 30 seconds by same user or address (IST)
     if ($status === 'triggered') {
+        $cutoff = date('Y-m-d H:i:s', time() - 30);
         $recentStmt = $db->prepare('
             SELECT id FROM sos_alerts 
             WHERE (user_id = ? OR (user_id IS NULL AND address = ?))
-              AND status = "triggered"
-              AND created_at >= ' . ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' ? "datetime('now', '-30 seconds')" : "NOW() - INTERVAL 30 SECOND") . '
+              AND status = ?
+              AND created_at >= ?
         ');
-        $recentStmt->execute([$userId, $address]);
+        $recentStmt->execute([$userId, $address, 'triggered', $cutoff]);
         if ($recentStmt->fetch()) {
             jsonResponse([
                 'duplicate_ignored' => true,
@@ -50,8 +52,8 @@ try {
         : 'Demonstration SOS event logged in database. In a production municipal deployment, this event triggers automated SMS relays to designated contacts and CAD police dispatch.';
 
     $stmt = $db->prepare('
-        INSERT INTO sos_alerts (user_id, user_name, phone, latitude, longitude, address, status, demo_mode, dispatched_note)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO sos_alerts (user_id, user_name, phone, latitude, longitude, address, status, demo_mode, dispatched_note, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ');
     $stmt->execute([
         $userId,
@@ -62,7 +64,8 @@ try {
         $address ?: 'Geocoded City Alert Zone',
         $status,
         $demoMode,
-        $dispatchedNote
+        $dispatchedNote,
+        $now
     ]);
 
     $alertId = (int)$db->lastInsertId();
