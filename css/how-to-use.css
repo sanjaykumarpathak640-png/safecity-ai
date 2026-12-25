@@ -290,8 +290,10 @@ body[data-end="true"] .htu-left-col { opacity: 0; transform: translateY(-16px); 
   transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
 }
 body[data-end="true"] .htu-phone-zone {
-  transform: translate(42%, -50%) scale(0.86);
-  opacity: 0.28;
+  transform: translate(65%, -50%) scale(0.78);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* Soft Colored Spill Glow under the Phone when Lamp is OFF (or SOS Step 06) */
@@ -562,7 +564,12 @@ body[data-end="true"] .htu-end-card { opacity: 1; pointer-events: auto; transfor
   color: rgba(230, 218, 203, 0.48);
   pointer-events: auto;
 }
-.htu-footer-credit a { color: rgba(224, 176, 112, 0.72); text-decoration: none; }
+/* Responsive single-line header + More dropdown on 900-1279px */
+.htu-logo, .htu-nav-link, .htu-status-pill, .htu-cream-btn { white-space: nowrap; }
+@media (max-width: 1279px) and (min-width: 900px) {
+  .htu-nav { gap: 0.7rem; }
+  .htu-nav-link { font-size: 0.8rem; }
+}
 
 /* Mobile (≤768px): Phone on top (~60vh), step text below */
 @media (max-width: 768px) {
@@ -589,10 +596,10 @@ body[data-end="true"] .htu-end-card { opacity: 1; pointer-events: auto; transfor
   .htu-left-col { width: 100%; max-width: 440px; min-width: 0; text-align: center; }
   .htu-heading { font-size: 2rem; margin-bottom: 0.55rem; }
   .htu-desc { font-size: 0.92rem; margin-bottom: 0.75rem; }
-  .htu-lamp-pill { top: 4.3rem; bottom: auto; right: 0.85rem; }
+  .htu-lamp-pill { display: none !important; }
   .htu-pill-nav { bottom: 0.7rem; max-width: calc(100vw - 1rem); }
   .htu-footer-credit { display: none; }
-  body[data-end="true"] .htu-phone-zone { opacity: 0.14; transform: scale(0.8); }
+  body[data-end="true"] .htu-phone-zone { opacity: 0; visibility: hidden; transform: translateY(20px) scale(0.8); }
 }
 
 /* Reduced Motion Fallback */

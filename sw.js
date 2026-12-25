@@ -1,36 +1,40 @@
 /**
- * SafeCity AI — Lightweight Service Worker (sw.js)
- * Cache-first for static app shell (CSS, JS, wood WebPs, demo assets).
- * Network-first for HTML pages.
- * NEVER caches php/, external map tiles, OSRM, or Nominatim requests.
+ * SafeCity AI — Service Worker (sw.js)
+ * Network-first for HTML navigations.
+ * Stale-while-revalidate for same-origin CSS, JS, and images.
+ * Never caches php/, map tiles, OSRM, or Nominatim requests.
  */
-const CACHE_NAME = 'safecity-v20261226';
+const CACHE_NAME = 'safecity-v20261226b';
 const SHELL = [
   './',
   './index.html',
   './how-to-use.html',
-  './css/app.min.css?v=20261226',
-  './css/how-to-use.css?v=20261226',
-  './js/desk3d.js?v=20261226',
-  './js/how-to-use.js?v=20261226',
+  './css/app.min.css?v=20261226b',
+  './css/how-to-use.css?v=20261226b',
+  './js/desk3d.js?v=20261226b',
+  './js/how-to-use.js?v=20261226b',
   './assets/howto/wood.webp',
   './assets/howto/wood-dark.webp',
   './assets/howto/wood-m.webp',
   './assets/howto/wood-dark-m.webp'
 ];
 
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(SHELL)).catch(() => {}));
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (e) => {
@@ -38,7 +42,6 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = req.url;
 
-  // Never cache PHP API responses, tiles, OSRM routing, or Nominatim geocoding
   if (
     url.includes('/php/') ||
     url.includes('openstreetmap.org') ||
@@ -49,13 +52,15 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Network-first for HTML navigations
+  // Network-first for HTML pages
   if (req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html')) {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          }
           return res;
         })
         .catch(() => caches.match(req))
@@ -63,17 +68,18 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Cache-first for same-origin static assets
+  // Stale-while-revalidate for same-origin CSS, JS, and images
   if (url.startsWith(self.location.origin)) {
     e.respondWith(
-      caches.match(req).then((cached) =>
-        cached ||
-        fetch(req).then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
-          }
-          return res;
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          const networkFetch = fetch(req)
+            .then((res) => {
+              if (res && res.status === 200) cache.put(req, res.clone()).catch(() => {});
+              return res;
+            })
+            .catch(() => cached);
+          return cached || networkFetch;
         })
       )
     );

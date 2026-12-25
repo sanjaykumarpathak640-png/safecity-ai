@@ -13,7 +13,7 @@
   <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.min.css?v=20261226">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226b">
 </head>
 <body>
 
@@ -22,21 +22,35 @@
     <div class="nav-container">
       <a href="index.html" class="brand">
         <div class="brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
-        <span>SafeCity <span style="color: var(--accent-cyan);">AI</span></span>
+        <span>SafeCity AI</span>
+        <span class="sc-live-demo-pill"><span class="dot"></span>Live demo</span>
       </a>
 
       <ul class="nav-links">
-        <li><a href="index.html" class="nav-link"><i class="fa-solid fa-house"></i> Home</a></li>
-        <li><a href="report.html" class="nav-link"><i class="fa-solid fa-camera"></i> Report Issue</a></li>
-        <li><a href="route.html" class="nav-link"><i class="fa-solid fa-route"></i> SafeRoute</a></li>
-        <li><a href="heatmap.html" class="nav-link"><i class="fa-solid fa-map"></i> Safety Heatmap</a></li>
-        <li><a href="places.html" class="nav-link"><i class="fa-solid fa-hospital"></i> Safe Places</a></li>
-        <li><a href="about.html" class="nav-link active"><i class="fa-solid fa-book"></i> About</a></li>
-        <li><a href="how-to-use.html" class="nav-link"><i class="fa-solid fa-circle-play"></i> How to Use</a></li>
+        <li><a href="index.html" class="nav-link">Home</a></li>
+        <li><a href="report.html" class="nav-link">Report</a></li>
+        <li><a href="route.html" class="nav-link">SafeRoute</a></li>
+        <li class="sc-mid-link"><a href="heatmap.html" class="nav-link">Heatmap</a></li>
+        <li class="sc-mid-link"><a href="places.html" class="nav-link">Places</a></li>
+        <li class="sc-mid-link"><a href="track.html" class="nav-link">Track</a></li>
+        <li class="sc-more-wrap">
+          <button type="button" class="sc-more-btn" aria-haspopup="true" aria-expanded="false">More &#9662;</button>
+          <div class="sc-more-menu" role="menu">
+            <a href="heatmap.html" role="menuitem">Heatmap</a>
+            <a href="places.html" role="menuitem">Places</a>
+            <a href="track.html" role="menuitem">Track</a>
+          </div>
+        </li>
+        <li><a href="how-to-use.html" class="nav-link">How to Use</a></li>
+        <li><a href="sos.html" class="nav-link is-sos-pill"><i class="fa-solid fa-bell"></i> SOS</a></li>
       </ul>
 
       <div class="nav-actions">
-        <div id="nav-auth-container"></div>
+        <div id="nav-auth-container">
+          <a href="login.html" class="btn btn-sm btn-outline">Log In</a>
+          <a href="signup.html" class="btn btn-sm btn-primary">Sign Up</a>
+        </div>
+        <button type="button" id="sc-hdr-lamp-btn" class="sc-hdr-lamp" aria-label="Toggle desk lamp"><i class="fa-solid fa-sun"></i></button>
         <button class="mobile-menu-btn" aria-label="Toggle navigation"><i class="fa-solid fa-bars"></i></button>
       </div>
     </div>
@@ -172,10 +186,10 @@
     </div>
   </footer>
 
-  <script src="js/api.js" defer></script>
-  <script src="js/auth.js" defer></script>
-  <script src="js/app.js" defer></script>
-  <script src="js/desk3d.js?v=20261226" defer></script>
+  <script src="js/api.js?v=20261226b" defer></script>
+  <script src="js/auth.js?v=20261226b" defer></script>
+  <script src="js/app.js?v=20261226b" defer></script>
+  <script src="js/desk3d.js?v=20261226b" defer></script>
 </body>
 </html>
 

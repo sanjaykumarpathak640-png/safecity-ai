@@ -1,29 +1,29 @@
 /**
- * SafeCity AI — Unified Walnut Desk 3D Vignette & Theme Engine (js/desk3d.js)
- * DESIGN/ANIMATION ONLY: never alters app logic, auth, routes, API, or storage keys
- * other than the visual preference key "safecity_lamp" (inside try/catch).
+ * SafeCity AI — Unified Walnut Desk Theme, Single-Line Navbar, Lamp Pref & SW Update Engine
+ * DESIGN/UI ONLY: never alters app logic, auth, routes, API, or data storage.
+ * Visual prefs: localStorage "safecity_lamp" + sessionStorage "sc_sw_reloaded" (both try/catch).
  */
 (function () {
   const prefersReduced =
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isMobile = () => window.innerWidth <= 860;
 
-  /* 1. Inject fixed Walnut Wood Desk Backdrop on every page (skip how-to-use which has its own) */
+  /* 1. Inject fixed Walnut Wood Desk Backdrop (two opacity-only GPU layers, zero CSS filter!) */
   function injectDeskBackdrop() {
     if (document.body.classList.contains('htu-body') || document.querySelector('.sc-desk-backdrop')) return;
     const bg = document.createElement('div');
     bg.className = 'sc-desk-backdrop';
     bg.setAttribute('aria-hidden', 'true');
-    bg.innerHTML = `
-      <div class="sc-desk-wood"></div>
-      <div class="sc-desk-wood-dark"></div>
-      <div class="sc-desk-lamp"></div>
-      <div class="sc-desk-vignette"></div>
-      <div class="sc-desk-grain"></div>`;
+    bg.innerHTML =
+      '<div class="sc-desk-wood"></div>' +
+      '<div class="sc-desk-wood-dark"></div>' +
+      '<div class="sc-desk-lamp"></div>' +
+      '<div class="sc-desk-vignette"></div>' +
+      '<div class="sc-desk-grain"></div>';
     document.body.insertBefore(bg, document.body.firstChild);
   }
 
-  /* 2. Global Persistent "Lamp on / Lamp off" Toggle (localStorage: safecity_lamp) */
+  /* 2. Global Persistent "Lamp on / Lamp off" State */
   function readLampPref() {
     try { return localStorage.getItem('safecity_lamp') !== 'off'; }
     catch (e) { return true; }
@@ -36,57 +36,73 @@
   function initGlobalLamp() {
     const apply = (on) => {
       document.body.setAttribute('data-lamp', on ? 'on' : 'off');
-      const btn = document.getElementById('sc-global-lamp-btn') || document.getElementById('htu-lamp-btn');
-      if (btn) btn.innerHTML = on ? '<i class="fa-solid fa-lightbulb"></i> <span>Lamp on</span>' : '<i class="fa-solid fa-moon"></i> <span>Lamp off</span>';
-      const hdr = document.getElementById('htu-header-lamp');
-      if (hdr) hdr.innerHTML = on ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+      const pill = document.getElementById('sc-global-lamp-btn') || document.getElementById('htu-lamp-btn');
+      if (pill) pill.innerHTML = on ? '<i class="fa-solid fa-lightbulb"></i> <span>Lamp on</span>' : '<i class="fa-solid fa-moon"></i> <span>Lamp off</span>';
+      document.querySelectorAll('#sc-hdr-lamp-btn, #htu-header-lamp').forEach((btn) => {
+        btn.innerHTML = on ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+        btn.setAttribute('aria-label', on ? 'Turn desk lamp off' : 'Turn desk lamp on');
+      });
     };
 
     let on = readLampPref();
     apply(on);
+    const toggle = () => { on = !on; saveLampPref(on); apply(on); };
 
-    if (!document.body.classList.contains('htu-body') && !document.getElementById('sc-global-lamp-btn')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'sc-global-lamp-btn';
-      btn.className = 'sc-lamp-pill';
-      btn.setAttribute('aria-label', 'Toggle desk lamp on or off');
-      btn.addEventListener('click', () => { on = !on; saveLampPref(on); apply(on); });
-      document.body.appendChild(btn);
-      apply(on);
+    if (!document.body.classList.contains('htu-body')) {
+      // Desktop floating bottom-right pill (hidden on <=768px via CSS so it never overlaps content)
+      if (!document.getElementById('sc-global-lamp-btn')) {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.id = 'sc-global-lamp-btn';
+        pill.className = 'sc-lamp-pill';
+        pill.setAttribute('aria-label', 'Toggle desk lamp on or off');
+        pill.addEventListener('click', toggle);
+        document.body.appendChild(pill);
+      }
+      // Header compact lamp icon button (works everywhere, primary on mobile!)
+      const hdrBtn = document.getElementById('sc-hdr-lamp-btn');
+      if (hdrBtn) hdrBtn.addEventListener('click', toggle);
     } else {
       document.getElementById('htu-lamp-btn')?.addEventListener('click', () => {
-        setTimeout(() => saveLampPref(document.body.getAttribute('data-lamp') !== 'off'), 20);
+        setTimeout(() => { on = document.body.getAttribute('data-lamp') !== 'off'; saveLampPref(on); }, 20);
       });
       document.getElementById('htu-header-lamp')?.addEventListener('click', () => {
-        setTimeout(() => saveLampPref(document.body.getAttribute('data-lamp') !== 'off'), 20);
+        setTimeout(() => { on = document.body.getAttribute('data-lamp') !== 'off'; saveLampPref(on); }, 20);
+      });
+    }
+    apply(on);
+  }
+
+  /* 3. Active Page Highlight + Accessible "More ▾" Dropdown (900-1279px) */
+  function initUnifiedNavbar() {
+    const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    document.querySelectorAll('.navbar .nav-link, .htu-nav .htu-nav-link, .sc-more-menu a').forEach((a) => {
+      const href = (a.getAttribute('href') || '').toLowerCase();
+      if (href && href === file) a.classList.add('active');
+      else if (href !== file) a.classList.remove('active');
+    });
+
+    const moreWrap = document.querySelector('.sc-more-wrap');
+    const moreBtn = document.querySelector('.sc-more-btn');
+    if (moreWrap && moreBtn) {
+      const setOpen = (open) => {
+        moreWrap.classList.toggle('is-open', open);
+        moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      moreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setOpen(!moreWrap.classList.contains('is-open'));
+      });
+      document.addEventListener('click', (e) => {
+        if (!moreWrap.contains(e.target)) setOpen(false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { setOpen(false); moreBtn.focus(); }
       });
     }
   }
 
-  /* 3. Unify Header: ● Live demo pill + cream "Open SafeRoute" CTA (preserves existing links) */
-  function enhanceNavbar() {
-    if (document.body.classList.contains('htu-body')) return;
-    const brand = document.querySelector('.navbar .brand');
-    if (brand && !brand.querySelector('.sc-live-demo-pill')) {
-      const oldBadge = brand.querySelector('.brand-badge');
-      if (oldBadge) oldBadge.remove();
-      const pill = document.createElement('span');
-      pill.className = 'sc-live-demo-pill';
-      pill.innerHTML = '<span class="dot"></span>Live demo';
-      brand.appendChild(pill);
-    }
-    const actions = document.querySelector('.navbar .nav-actions');
-    if (actions && !actions.querySelector('.sc-open-saferoute-btn') && !location.pathname.includes('route.html')) {
-      const btn = document.createElement('a');
-      btn.href = 'route.html';
-      btn.className = 'sc-open-saferoute-btn';
-      btn.textContent = 'Open SafeRoute';
-      actions.insertBefore(btn, actions.firstChild);
-    }
-  }
-
-  /* 4. Page Key & Amber Mono Eyebrow + Bespoke CSS-3D Desk Vignette per Page */
+  /* 4. Page Header Amber Mono Eyebrow + Bespoke CSS-3D Desk Vignette */
   const PAGE_META = {
     'report':    { ey: '01 · REPORT HAZARD',   html: '<div class="sc-desk-map-paper"><div class="sc-glossy-pin" style="position:absolute;left:60px;top:24px;"></div><div style="position:absolute;bottom:8px;left:10px;font-family:var(--font-mono);font-size:9px;color:#5a4636;">PATNA MAP</div></div>' },
     'track':     { ey: '02 · TRACK STATUS',    html: '<div style="display:flex;gap:10px;"><div class="sc-glass-token" style="background:rgba(108,184,201,0.28);color:#d7f4fa;">01</div><div class="sc-glass-token" style="background:rgba(233,162,59,0.28);color:#fde9c5;">02</div><div class="sc-glass-token" style="background:rgba(52,195,143,0.32);color:#cef7e7;">03</div></div>' },
@@ -115,7 +131,6 @@
     const header = document.querySelector('.page-header');
     if (!key || !header || header.querySelector('.sc-desk-vignette-wrap')) return;
     const meta = PAGE_META[key];
-
     const copy = document.createElement('div');
     copy.className = 'page-header-copy';
     const eyebrow = document.createElement('span');
@@ -123,32 +138,22 @@
     eyebrow.textContent = meta.ey;
     copy.appendChild(eyebrow);
     while (header.firstChild) copy.appendChild(header.firstChild);
-
     const wrap = document.createElement('div');
     wrap.className = 'sc-desk-vignette-wrap';
     wrap.setAttribute('aria-hidden', 'true');
-    wrap.innerHTML = `<div class="sc-desk-obj-stage">${meta.html}</div>`;
-
+    wrap.innerHTML = '<div class="sc-desk-obj-stage">' + meta.html + '</div>';
     header.appendChild(copy);
     header.appendChild(wrap);
   }
 
-  /* 5. Home Page Cycling Phone Screen (Report → SafeRoute → SOS every 4 s) */
+  /* 5. Home Cycling Phone Screen (pauses off-screen / hidden) */
   function initHomePhoneCycle() {
     const el = document.getElementById('sc-home-phone-screen');
     if (!el) return;
     const screens = [
-      `<div style="font-size:10px;color:#E0B070;font-family:var(--font-mono);">REPORT A PROBLEM</div>
-       <div style="font-weight:700;font-size:14px;">Boring Road Crossing</div>
-       <div style="background:#1B2A31;padding:10px;border-radius:12px;">Broken streetlight • Severity 4/5</div>
-       <div style="background:#10B981;color:#031A12;padding:9px;border-radius:10px;text-align:center;font-weight:700;margin-top:auto;">Submit Report</div>`,
-      `<div style="font-size:10px;color:#34C38F;font-family:var(--font-mono);">SAFEROUTE PATNA</div>
-       <div style="font-weight:700;font-size:14px;">Route A · Score 80</div>
-       <div style="background:rgba(52,195,143,0.18);border:1px solid #34C38F;padding:10px;border-radius:12px;">Well-lit • Police 300m away</div>
-       <div style="background:rgba(233,162,59,0.16);border:1px solid #E9A23B;padding:10px;border-radius:12px;">Route B · Score 67 (Caution)</div>`,
-      `<div style="font-size:10px;color:#E5484D;font-family:var(--font-mono);">EMERGENCY SOS</div>
-       <div style="width:74px;height:74px;border-radius:50%;margin:16px auto;background:radial-gradient(circle at 35% 30%,#ff9a9a,#E5484D,#7f1d1d);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;">SOS</div>
-       <div style="background:#1B2A31;padding:9px;border-radius:10px;text-align:center;margin-top:auto;">SMS • WhatsApp • Call 112</div>`
+      '<div style="font-size:10px;color:#E0B070;font-family:var(--font-mono);">REPORT A PROBLEM</div><div style="font-weight:700;font-size:14px;">Boring Road Crossing</div><div style="background:#1B2A31;padding:10px;border-radius:12px;">Broken streetlight • Severity 4/5</div><div style="background:#10B981;color:#031A12;padding:9px;border-radius:10px;text-align:center;font-weight:700;margin-top:auto;">Submit Report</div>',
+      '<div style="font-size:10px;color:#34C38F;font-family:var(--font-mono);">SAFEROUTE PATNA</div><div style="font-weight:700;font-size:14px;">Route A · Score 80</div><div style="background:rgba(52,195,143,0.18);border:1px solid #34C38F;padding:10px;border-radius:12px;">Well-lit • Police 300m away</div><div style="background:rgba(233,162,59,0.16);border:1px solid #E9A23B;padding:10px;border-radius:12px;">Route B · Score 67 (Caution)</div>',
+      '<div style="font-size:10px;color:#E5484D;font-family:var(--font-mono);">EMERGENCY SOS</div><div style="width:74px;height:74px;border-radius:50%;margin:16px auto;background:radial-gradient(circle at 35% 30%,#ff9a9a,#E5484D,#7f1d1d);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;">SOS</div><div style="background:#1B2A31;padding:9px;border-radius:10px;text-align:center;margin-top:auto;">SMS • WhatsApp • Call 112</div>'
     ];
     let i = 0, vis = true;
     const render = () => {
@@ -158,9 +163,7 @@
     };
     render();
     if (!prefersReduced) {
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver((es) => { vis = es[0].isIntersecting; }).observe(el);
-      }
+      if ('IntersectionObserver' in window) new IntersectionObserver((es) => { vis = es[0].isIntersecting; }).observe(el);
       setInterval(render, 4000);
     }
   }
@@ -182,7 +185,7 @@
     });
   }
 
-  /* 7. Apply warm desk Chart.js defaults if present */
+  /* 7. Warm Chart.js Defaults */
   function warmChartDefaults() {
     if (!window.Chart) return;
     try {
@@ -191,7 +194,7 @@
     } catch (e) {}
   }
 
-  /* 8. Desktop-Only rAF-Throttled Mouse Tilt (max 4°) + SW Registration */
+  /* 8. Desktop-Only rAF-Throttled Mouse Tilt */
   function initDeskTilt() {
     const fine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     if (prefersReduced || !fine || isMobile()) return;
@@ -205,37 +208,58 @@
         const nx = (lx / Math.max(1, window.innerWidth) - 0.5) * 2;
         const ny = (ly / Math.max(1, window.innerHeight) - 0.5) * 2;
         document.querySelectorAll('.sc-desk-obj-stage').forEach((el) => {
-          el.style.transform = `rotateY(${(nx * 4).toFixed(2)}deg) rotateX(${(-ny * 3.5 + 8).toFixed(2)}deg)`;
+          el.style.transform = 'rotateY(' + (nx * 4).toFixed(2) + 'deg) rotateX(' + (-ny * 3.5 + 8).toFixed(2) + 'deg)';
         });
       });
     }, { passive: true });
   }
-  function registerSW() {
-    if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
-      }, { once: true });
-    }
-  }
 
-  /* 9. Apply Warm Paper Class to Key Forms & Receipt Containers */
+  /* 9. Paper Card Class Mapping */
   function applyPaperCards() {
     const f = (location.pathname.split('/').pop() || '').toLowerCase();
-    if (f.includes('report')) {
-      document.querySelector('#complaint-form .card')?.classList.add('sc-paper-card');
-    } else if (f.includes('login') || f.includes('signup')) {
-      document.querySelector('.sc-auth-split .card')?.classList.add('sc-paper-card');
-    } else if (f.includes('rate')) {
-      document.querySelector('main .card')?.classList.add('sc-paper-card');
-    } else if (f.includes('officer')) {
-      document.querySelector('.modal-content')?.classList.add('sc-paper-card');
-    }
+    if (f.includes('report')) document.querySelector('#complaint-form .card')?.classList.add('sc-paper-card');
+    else if (f.includes('login') || f.includes('signup')) document.querySelector('.sc-auth-split .card')?.classList.add('sc-paper-card');
+    else if (f.includes('rate')) document.querySelector('main .card')?.classList.add('sc-paper-card');
+    else if (f.includes('officer')) document.querySelector('.modal-content')?.classList.add('sc-paper-card');
+  }
+
+  /* 10. Auto-Updating Service Worker Registration (SKIP_WAITING + single safe reload) */
+  function registerSW() {
+    if (!('serviceWorker' in navigator) || location.protocol !== 'https:') return;
+    window.addEventListener('load', () => {
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloading) return;
+        try {
+          if (sessionStorage.getItem('sc_sw_reloaded') === '1') return;
+          sessionStorage.setItem('sc_sw_reloaded', '1');
+        } catch (e) {}
+        reloading = true;
+        window.location.reload();
+      });
+
+      navigator.serviceWorker.register('sw.js').then((reg) => {
+        const promptUpdate = (worker) => {
+          if (worker) worker.postMessage({ type: 'SKIP_WAITING' });
+        };
+        if (reg.waiting) promptUpdate(reg.waiting);
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) promptUpdate(nw);
+          });
+        });
+        // Reset reload flag once settled cleanly
+        setTimeout(() => { try { sessionStorage.removeItem('sc_sw_reloaded'); } catch (e) {} }, 4000);
+      }).catch(() => {});
+    }, { once: true });
   }
 
   function boot() {
     injectDeskBackdrop();
     initGlobalLamp();
-    enhanceNavbar();
+    initUnifiedNavbar();
     injectPageHeaderVignette();
     initHomePhoneCycle();
     initAuthFlip();
