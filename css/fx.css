@@ -746,3 +746,12 @@ table tbody tr:hover {
   body, .navbar, .sc-loop-fill, .sc-fbar-fill, .sc-svg-icon path { transition: none !important; animation: none !important; }
   body.sos-countdown-active::after { animation: none !important; opacity: 0.7; }
 }
+
+/* Shared mini 3D page header visual safety rules */
+.sc-mini3d-canvas { pointer-events: none; }
+@media (max-width: 640px) {
+  .sc-mini3d-canvas { opacity: 0.35 !important; width: 150px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-mini3d-canvas { display: none !important; }
+}

@@ -54,10 +54,11 @@
     </div>
   </header>
 
-  <!-- Fixed Full-Screen 3D Scene (strictly non-interactive) -->
+  <!-- Fixed Full-Screen WebGL + Crisp CSS3D Screen Layers (strictly non-interactive) -->
   <div class="htu-canvas-wrap" aria-hidden="true">
     <canvas id="htu-3d-canvas"></canvas>
   </div>
+  <div id="htu-css3d-wrap" class="htu-css3d-wrap" aria-hidden="true"></div>
   <div class="htu-vignette" aria-hidden="true"></div>
 
   <!-- 6-Step Scroll Story -->
@@ -221,12 +222,9 @@
     <button type="button" class="htu-pill-btn" data-step="5">06 SOS</button>
   </nav>
 
-  <!-- Scene Lighting & Optional Sound Toggles (OFF by default) -->
-  <button type="button" id="htu-sound-toggle" class="htu-sound-toggle" aria-label="Toggle optional ambient sound">
-    <i class="fa-solid fa-volume-xmark"></i> Sound off
-  </button>
-  <button type="button" id="htu-light-toggle" class="htu-light-toggle" aria-label="Toggle streetlights lighting">
-    <i class="fa-solid fa-lightbulb"></i> Streetlights on
+  <!-- Corner Lamp on / off Toggle -->
+  <button type="button" id="htu-light-toggle" class="htu-light-toggle" aria-label="Toggle desk lamp on or off">
+    <i class="fa-solid fa-lightbulb"></i> Lamp on
   </button>
 
   <!-- Footer -->
