@@ -345,7 +345,9 @@ async function fetchAndCompareRoutes() {
   }
 }
 
-// Convert OSRM GeoJSON routes into unbiased 7-factor SafeCity routes
+// Convert OSRM GeoJSON routes into unbiased 7-factor SafeCity routes.
+// If OSRM returns only 1 route, request a real road alternative via a perpendicular via-point
+// (~650 m to each side of the midpoint). Never fabricate synthetic coordinates.
 async function processOsrmRoutes(osrmRoutes) {
   const candidates = osrmRoutes.slice(0, 2).map((r, idx) => ({
     route_name: idx === 0 ? 'Route A' : 'Route B',
@@ -356,28 +358,94 @@ async function processOsrmRoutes(osrmRoutes) {
     coordinates: r.geometry.coordinates.map(pt => [pt[1], pt[0]])
   }));
 
-  // If OSRM returns only 1 route, create a geometric parallel alternative
-  // and pass it through the EXACT SAME unbiased scoring formula (no forced penalty).
-  if (candidates.length === 1) {
+  if (candidates.length === 1 && originCoords && destCoords) {
     const base = candidates[0];
-    const len = base.coordinates.length;
-    const altCoords = base.coordinates.map((pt, i) => {
-      if (i === 0 || i === len - 1) return [pt[0], pt[1]];
-      const wave = Math.sin((i / (len - 1)) * Math.PI);
-      return [pt[0] + wave * 0.0045, pt[1] - wave * 0.0045];
-    });
-    const altDist = roundNum(base.distance_km * 1.07, 2);
-    candidates.push({
-      route_name: 'Route B',
-      title: 'Corridor B (Alternate Parallel Path)',
-      summary: `Alternate corridor (${altDist} km, ~${base.duration_minutes + 2} mins)`,
-      distance_km: altDist,
-      duration_minutes: base.duration_minutes + 2,
-      coordinates: altCoords
-    });
+    const alt = await fetchRealOsrmViaAlternative(base, originCoords, destCoords);
+    if (alt) {
+      candidates.push(alt);
+    }
   }
 
   return scoreRoutesUnbiased(candidates);
+}
+
+// Compute a perpendicular point ~offsetMeters away from midpoint of a route segment
+function computePerpendicularVia(p1, p2, offsetMeters) {
+  const midLat = (p1.lat + p2.lat) / 2;
+  const midLng = (p1.lng + p2.lng) / 2;
+  const cosLat = Math.cos((midLat * Math.PI) / 180);
+  const dx = (p2.lng - p1.lng) * cosLat * 111320;
+  const dy = (p2.lat - p1.lat) * 110540;
+  const len = Math.hypot(dx, dy);
+  if (len < 10) return null;
+
+  // Unit perpendicular vector (-dy, dx) / len
+  const px = (-dy / len) * offsetMeters;
+  const py = (dx / len) * offsetMeters;
+  return {
+    lat: midLat + py / 110540,
+    lng: midLng + px / (cosLat * 111320)
+  };
+}
+
+// Determine whether two real OSRM routes are meaningfully distinct road paths
+function isDistinctRoute(candidateCoords, baseCoords, candidateDistKm, baseDistKm) {
+  if (!Array.isArray(candidateCoords) || candidateCoords.length < 3) return false;
+  // Sample midpoint and quartiles against the primary polyline
+  const probes = [0.25, 0.5, 0.75].map(frac => candidateCoords[Math.floor((candidateCoords.length - 1) * frac)]);
+  const maxSeparation = Math.max(...probes.map(pt => API.pointToPolylineMeters(pt[0], pt[1], baseCoords)));
+  if (maxSeparation >= 120) return true;
+  return Math.abs(candidateDistKm - baseDistKm) > 0.25;
+}
+
+// Request a genuine alternative road route via OSRM using side via-points (~650 m left/right)
+async function fetchRealOsrmViaAlternative(baseCandidate, origin, dest) {
+  const coords = baseCandidate.coordinates;
+  const midPt = coords.length >= 3
+    ? { lat: coords[Math.floor(coords.length / 2)][0], lng: coords[Math.floor(coords.length / 2)][1] }
+    : { lat: (origin.lat + dest.lat) / 2, lng: (origin.lng + dest.lng) / 2 };
+
+  // Offset perpendicular to origin->dest centered around the route midpoint
+  const baseOffset = computePerpendicularVia(origin, dest, 650);
+  if (!baseOffset) return null;
+  const deltaLat = baseOffset.lat - (origin.lat + dest.lat) / 2;
+  const deltaLng = baseOffset.lng - (origin.lng + dest.lng) / 2;
+
+  const viaCandidates = [
+    { lat: midPt.lat + deltaLat, lng: midPt.lng + deltaLng },
+    { lat: midPt.lat - deltaLat, lng: midPt.lng - deltaLng }
+  ];
+
+  for (const via of viaCandidates) {
+    try {
+      const viaUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${via.lng},${via.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`;
+      const res = await fetch(viaUrl, { signal: AbortSignal.timeout(5000) });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (!data.routes || !data.routes.length) continue;
+
+      const r = data.routes[0];
+      const altCoords = r.geometry.coordinates.map(pt => [pt[1], pt[0]]);
+      const altDist = roundNum(r.distance / 1000, 2);
+      const altDur = Math.ceil(r.duration / 60);
+
+      // Avoid absurd detours (> 2.5x primary distance) and near-duplicate paths
+      if (altDist <= Math.max(baseCandidate.distance_km * 2.5, baseCandidate.distance_km + 3) &&
+          isDistinctRoute(altCoords, baseCandidate.coordinates, altDist, baseCandidate.distance_km)) {
+        return {
+          route_name: 'Route B',
+          title: 'Corridor B (OSRM Alternate Path)',
+          summary: `Live alternate road path (${altDist} km, ~${altDur} mins)`,
+          distance_km: altDist,
+          duration_minutes: altDur,
+          coordinates: altCoords
+        };
+      }
+    } catch (e) {
+      // Try the opposite side or gracefully report single route
+    }
+  }
+  return null;
 }
 
 /**
@@ -388,19 +456,16 @@ async function scoreRoutesUnbiased(candidates) {
   let complaints = [];
   let places = [];
   let ratings = [];
-  let storedRoutes = [];
 
   try {
-    const [compRes, placeRes, rateRes, routeRes] = await Promise.all([
+    const [compRes, placeRes, rateRes] = await Promise.all([
       API.get('php/get_complaints.php', { limit: 200 }).catch(() => ({ data: { complaints: [] } })),
       API.get('php/get_places.php', { type: 'all' }).catch(() => ({ data: { places: [] } })),
-      API.get('php/get_ratings.php', { limit: 100 }).catch(() => ({ data: { reviews: [] } })),
-      API.get('php/get_routes.php').catch(() => ({ data: { routes: [] } }))
+      API.get('php/get_ratings.php', { limit: 100 }).catch(() => ({ data: { reviews: [] } }))
     ]);
     complaints = (compRes.data && compRes.data.complaints) || [];
     places = (placeRes.data && placeRes.data.places) || [];
     ratings = (rateRes.data && rateRes.data.reviews) || [];
-    storedRoutes = (routeRes.data && routeRes.data.routes) || [];
   } catch (e) {}
 
   // Time factor is IDENTICAL for all routes
@@ -560,31 +625,16 @@ async function scoreRoutesUnbiased(candidates) {
       0, 100
     ), 1);
 
-    // Collect any verified-repair recalculation notices for fixed complaints on this route
+    // Build repair notices strictly from live nearby fixed complaints (within 300 m of THIS route).
+    // Uses simple wording without stored numbers so notices never contradict live-computed scores.
     const notices = [];
     const seenNoticeCodes = new Set();
-
-    // From stored routes (populated by update_status.php fallback)
-    const matchingStored = storedRoutes.find(sr => sr.route_name === cand.route_name);
-    if (matchingStored && Array.isArray(matchingStored.recalculation_notices)) {
-      matchingStored.recalculation_notices.forEach(n => {
-        if (n && n.complaint_code && !seenNoticeCodes.has(n.complaint_code)) {
-          // Only attach if the fixed complaint actually lies within ~500 m of this route
-          const fc = nearbyFixed.find(f => f.complaint_code === n.complaint_code);
-          if (fc || API.pointToPolylineMeters(Number(cand.coordinates[0][0]), Number(cand.coordinates[0][1]), matchingStored.coordinates) < 600) {
-            seenNoticeCodes.add(n.complaint_code);
-            notices.push(n);
-          }
-        }
-      });
-    }
-    // Also surface any nearby fixed complaints directly
     nearbyFixed.forEach(fc => {
       if (fc.recalculated_at && !seenNoticeCodes.has(fc.complaint_code)) {
         seenNoticeCodes.add(fc.complaint_code);
         notices.push({
           complaint_code: fc.complaint_code,
-          reason: `Complaint ${fc.complaint_code} (${fc.category.replace(/_/g, ' ')}) was verified Fixed on this route — penalty removed from safety score.`
+          reason: `Complaint ${fc.complaint_code} (${fc.category.replace(/_/g, ' ')}) was verified Fixed on this route — its penalty was removed.`
         });
       }
     });
@@ -725,6 +775,15 @@ function renderComparisonCards(routes) {
   if (!container) return;
 
   let html = '';
+
+  if (routes.length === 1) {
+    html += `
+      <div class="card" style="grid-column: 1 / -1; padding: 0.9rem 1.25rem; border-color: rgba(6, 182, 212, 0.35); background: rgba(6, 182, 212, 0.08); font-size: 0.875rem; color: var(--text-secondary);">
+        <i class="fa-solid fa-circle-info" style="color: var(--accent-cyan);"></i>
+        <strong>Only one road route found for this trip.</strong> Showing its full 7-factor safety breakdown below.
+      </div>
+    `;
+  }
 
   routes.forEach(r => {
     const isSafer = !!r.is_safer;

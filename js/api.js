@@ -7,8 +7,18 @@
  */
 
 const API = {
-  DATA_VERSION: '2026-12-25-patna-v2',
+  DATA_VERSION: '2026-12-26-patna-v3',
   csrfToken: 'safecity_static_csrf_token',
+
+  // Local time stamp "YYYY-MM-DD HH:mm:ss" (delegates to SafeCity.nowStamp when loaded)
+  localNowStamp(date = new Date()) {
+    if (typeof SafeCity !== 'undefined' && typeof SafeCity.nowStamp === 'function') {
+      return SafeCity.nowStamp(date);
+    }
+    const pad = n => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} `
+         + `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  },
 
   WEIGHTS: {
     lighting: 0.20,
@@ -66,7 +76,6 @@ const API = {
         assigned_officer: 'Inspector Rajesh Varma',
         reporter_name: 'Priya Sharma (Demo Citizen)',
         reporter_email: 'citizen@safecity.org',
-        reported_by_me: false,
         associated_segment_id: 5,
         route_name: 'Route B',
         segment_name: 'Bailey Road - Boring Road Crossing',
@@ -95,7 +104,6 @@ const API = {
         assigned_officer: 'Inspector Rajesh Varma',
         reporter_name: 'Priya Sharma (Demo Citizen)',
         reporter_email: 'citizen@safecity.org',
-        reported_by_me: false,
         associated_segment_id: 4,
         route_name: 'Route B',
         segment_name: 'Patna Junction - Income Tax Golambar (Bailey Rd)',
@@ -123,7 +131,6 @@ const API = {
         assigned_officer: 'Inspector Rajesh Varma',
         reporter_name: 'Priya Sharma (Demo Citizen)',
         reporter_email: 'citizen@safecity.org',
-        reported_by_me: false,
         associated_segment_id: 2,
         route_name: 'Route A',
         segment_name: 'Dakbunglow - Fraser Road',
@@ -154,7 +161,6 @@ const API = {
         assigned_officer: 'Inspector Rajesh Varma',
         reporter_name: 'Priya Sharma (Demo Citizen)',
         reporter_email: 'citizen@safecity.org',
-        reported_by_me: false,
         associated_segment_id: 1,
         route_name: 'Route A',
         segment_name: 'Patna Junction - Dakbunglow Crossing',
@@ -184,7 +190,6 @@ const API = {
         assigned_officer: 'Inspector Rajesh Varma',
         reporter_name: 'Priya Sharma (Demo Citizen)',
         reporter_email: 'citizen@safecity.org',
-        reported_by_me: false,
         created_at: '2026-10-23 16:45:00',
         updated_at: '2026-10-24 10:00:00',
         timeline: [
@@ -210,7 +215,6 @@ const API = {
         assigned_officer: 'Unassigned',
         reporter_name: 'Priya Sharma (Demo Citizen)',
         reporter_email: 'citizen@safecity.org',
-        reported_by_me: false,
         created_at: '2026-10-23 21:00:00',
         updated_at: '2026-10-23 21:00:00',
         timeline: [
@@ -235,7 +239,6 @@ const API = {
         assigned_officer: 'Unassigned',
         reporter_name: 'Priya Sharma (Demo Citizen)',
         reporter_email: 'citizen@safecity.org',
-        reported_by_me: false,
         created_at: '2026-10-24 19:20:00',
         updated_at: '2026-10-24 19:20:00',
         timeline: [
@@ -671,7 +674,7 @@ const API = {
 
       const currentUser = this.getStored('current_user', null);
       const newId = this.getNextComplaintId(list);
-      const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
+      const now = this.localNowStamp();
 
       list.unshift({
         id: newId,
@@ -688,9 +691,8 @@ const API = {
         photo_path: photoPath,
         status: 'pending',
         department: serverData.department || this.categoryDepartment(category),
-        reporter_name: currentUser ? currentUser.name : 'Citizen Reporter',
-        reporter_email: currentUser ? currentUser.email : '',
-        reported_by_me: true,
+        reporter_name: currentUser ? currentUser.name : 'Guest Reporter',
+        reporter_email: currentUser ? currentUser.email.toLowerCase() : '',
         created_at: now,
         updated_at: now,
         timeline: [
@@ -788,7 +790,7 @@ const API = {
         phone: String(b.phone || '').trim(),
         emergency_contact_name: String(b.emergency_contact_name || '').trim(),
         emergency_contact_phone: String(b.emergency_contact_phone || '').trim(),
-        created_at: new Date().toISOString().replace('T', ' ').substring(0, 19)
+        created_at: this.localNowStamp()
       };
 
       customUsers.push(newUser);
@@ -876,13 +878,12 @@ const API = {
       const currentUser = this.getStored('current_user', null);
 
       if (userOnly) {
-        list = list.filter(c => {
-          if (c.reported_by_me) return true;
-          if (currentUser && c.reporter_email && c.reporter_email.toLowerCase() === currentUser.email.toLowerCase()) {
-            return true;
-          }
-          return false;
-        });
+        if (!currentUser || !currentUser.email) {
+          list = [];
+        } else {
+          const meEmail = currentUser.email.trim().toLowerCase();
+          list = list.filter(c => (c.reporter_email || '').trim().toLowerCase() === meEmail);
+        }
       }
       if (status) list = list.filter(c => c.status === status);
       if (category) list = list.filter(c => c.category === category);
@@ -1000,7 +1001,7 @@ const API = {
       });
 
       const currentUser = this.getStored('current_user', null);
-      const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
+      const now = this.localNowStamp();
       const newC = {
         id: this.getNextComplaintId(list),
         complaint_code: randomCode,
@@ -1017,9 +1018,8 @@ const API = {
         department: this.categoryDepartment(category),
         photo_path: photoPath,
         assigned_officer: 'Unassigned',
-        reporter_name: currentUser ? currentUser.name : 'Citizen Reporter',
-        reporter_email: currentUser ? currentUser.email : '',
-        reported_by_me: true,
+        reporter_name: currentUser ? currentUser.name : 'Guest Reporter',
+        reporter_email: currentUser ? currentUser.email.trim().toLowerCase() : '',
         route_name: linkedRouteName,
         segment_name: linkedRouteName ? `${linkedRouteName} Corridor` : null,
         created_at: now,
@@ -1074,7 +1074,7 @@ const API = {
       }
 
       const oldStatus = c.status;
-      const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
+      const now = this.localNowStamp();
 
       // Resize repair evidence photo if uploaded
       let repairPhoto = null;
@@ -1107,76 +1107,85 @@ const API = {
         timestamp: now
       });
 
-      // Save updated complaint into the single source of truth
+      // Default: no recalculation unless status transitions INTO or OUT OF 'fixed'
       let recalcResult = {
         recalculated: false,
-        message: 'Route scores recalculate only when a complaint is verified as Fixed.'
+        message: 'Route scores recalculate only when a complaint changes into or out of Fixed.'
       };
 
-      // Recalculate ONLY when status changes to 'fixed'
-      if (newStatus === 'fixed') {
-        const routes = this.getStored('routes', this.seed.routes);
-        const factorKey = (c.category === 'broken_streetlight' || c.category === 'poor_lighting')
-          ? 'lighting'
-          : (['pothole', 'damaged_footpath', 'waterlogging'].includes(c.category) ? 'road_condition' : 'incident_history');
+      const routes = this.getStored('routes', this.seed.routes);
+      const catLabel = c.category.replace(/_/g, ' ');
+      const factorKey = (c.category === 'broken_streetlight' || c.category === 'poor_lighting')
+        ? 'lighting'
+        : (['pothole', 'damaged_footpath', 'waterlogging'].includes(c.category) ? 'road_condition' : 'incident_history');
 
-        const factorLabel = factorKey === 'lighting'
-          ? 'Lighting'
-          : (factorKey === 'road_condition' ? 'Road condition' : 'Incident-history');
-
-        const boost = 10 + (Number(c.severity) || 3) * 3; // scaled by real severity
+      // Case A: Transition INTO 'fixed' (ignore saving 'fixed' again when already 'fixed')
+      if (oldStatus !== 'fixed' && newStatus === 'fixed') {
+        const boost = 10 + (Number(c.severity) || 3) * 3;
+        const simpleReason = `Complaint ${c.complaint_code} (${catLabel}) was verified Fixed on this route — its penalty was removed.`;
         let affectedRoutes = [];
 
         routes.forEach(r => {
           const distMeters = this.pointToPolylineMeters(Number(c.latitude), Number(c.longitude), r.coordinates);
-          if (distMeters <= 500 && r.factors && r.factors[factorKey]) {
+          if (distMeters <= 300 && r.factors && r.factors[factorKey]) {
             const oldFactor = Number(r.factors[factorKey].score) || 60;
             const newFactor = Math.min(95, Math.round((oldFactor + boost) * 10) / 10);
-            const oldOverall = Number(r.safety_score) || this.getWeightedScore(r.factors);
-
-            r.factors[factorKey].score = newFactor;
-            const newOverall = this.getWeightedScore(r.factors);
-            r.safety_score = newOverall;
-
-            const reasonText = `${factorLabel} score improved from ${oldFactor.toFixed(1)} to ${newFactor.toFixed(1)} following verified repair of ${c.category.replace(/_/g, ' ')} (${c.complaint_code}). Overall score: ${oldOverall.toFixed(1)} → ${newOverall.toFixed(1)}.`;
-            r.factors[factorKey].desc = reasonText;
+            const appliedDelta = Math.round((newFactor - oldFactor) * 10) / 10;
 
             if (!Array.isArray(r.recalculation_notices)) r.recalculation_notices = [];
+            // Remove any prior notice for the same complaint before adding fresh one
+            r.recalculation_notices = r.recalculation_notices.filter(n => n.complaint_code !== c.complaint_code);
+
+            if (appliedDelta > 0) {
+              r.factors[factorKey].score = newFactor;
+              r.safety_score = this.getWeightedScore(r.factors);
+              r.factors[factorKey].desc = simpleReason;
+            }
+
             r.recalculation_notices.unshift({
               complaint_code: c.complaint_code,
               factor: factorKey,
-              old_score: oldFactor,
-              new_score: newFactor,
+              applied_delta: appliedDelta,
               timestamp: now,
-              reason: reasonText
+              reason: simpleReason
             });
 
-            affectedRoutes.push({
-              route_name: r.route_name,
-              factor: factorKey,
-              old_factor: oldFactor,
-              new_factor: newFactor,
-              old_overall: oldOverall,
-              new_overall: newOverall,
-              reason: reasonText
-            });
+            affectedRoutes.push({ route_name: r.route_name, factor: factorKey, reason: simpleReason });
           }
         });
 
-        if (affectedRoutes.length > 0) {
-          c.recalculated_at = now;
+        c.recalculated_at = now;
+        this.setStored('routes', routes);
+        recalcResult = {
+          recalculated: true,
+          affected_routes: affectedRoutes,
+          reason: simpleReason
+        };
+      } else if (oldStatus === 'fixed' && newStatus !== 'fixed') {
+        // Case B: Reopened from 'fixed' back to pending/in_progress/rejected — undo notice & score boost
+        let changedAny = false;
+        routes.forEach(r => {
+          if (!Array.isArray(r.recalculation_notices)) return;
+          const idx = r.recalculation_notices.findIndex(n => n.complaint_code === c.complaint_code);
+          if (idx !== -1) {
+            const notice = r.recalculation_notices[idx];
+            const delta = Number(notice.applied_delta) || 0;
+            if (delta > 0 && r.factors && r.factors[notice.factor]) {
+              r.factors[notice.factor].score = Math.max(10, Math.round((Number(r.factors[notice.factor].score) - delta) * 10) / 10);
+              r.safety_score = this.getWeightedScore(r.factors);
+            }
+            r.recalculation_notices.splice(idx, 1);
+            changedAny = true;
+          }
+        });
+        c.recalculated_at = null;
+        if (changedAny) {
           this.setStored('routes', routes);
-          recalcResult = {
-            recalculated: true,
-            affected_routes: affectedRoutes,
-            reason: affectedRoutes[0].reason
-          };
-        } else {
-          recalcResult = {
-            recalculated: false,
-            message: 'No stored route corridor passes within 500 m of this complaint; live routes will automatically reflect the fix.'
-          };
         }
+        recalcResult = {
+          recalculated: false,
+          message: `Complaint ${c.complaint_code} reopened — repair notice removed and live route penalty restored.`
+        };
       }
 
       const saved = this.setStored('complaints', list);
@@ -1248,7 +1257,7 @@ const API = {
         footfall_rating: b.footfall_rating ? Math.max(1, Math.min(5, parseInt(b.footfall_rating, 10))) : null,
         review: String(b.review || '').trim(),
         reviewer_name: currentUser ? currentUser.name : 'Citizen Reviewer',
-        created_at: new Date().toISOString().replace('T', ' ').substring(0, 19)
+        created_at: this.localNowStamp()
       };
       reviews.unshift(newRating);
       this.setStored('ratings', reviews);
@@ -1264,7 +1273,7 @@ const API = {
       const b = await this.parseRequestBody(options.body);
       const alerts = this.getStored('sos_alerts', []);
       const alertId = alerts.length + 1;
-      const now = new Date().toISOString();
+      const now = this.localNowStamp();
       alerts.unshift({
         alert_id: alertId,
         status: b.status || 'triggered',

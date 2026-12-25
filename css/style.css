@@ -194,6 +194,7 @@ body {
 .nav-link.active::after {
   content: '';
   position: absolute;
+  pointer-events: none;
   bottom: -2px;
   left: 20%;
   right: 20%;

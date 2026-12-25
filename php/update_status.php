@@ -93,8 +93,15 @@ try {
         $repairEvidencePhoto
     ]);
 
-    // Recalculate Road Segment Safety Factors
-    $recalculationResult = recalculateRoadSegmentForComplaint($complaintId, $newStatus, $note, $repairEvidencePhoto);
+    // Recalculate Road Segment Safety Factors ONLY when status transitions INTO or OUT OF 'fixed'
+    if ($oldStatus === 'fixed' && $newStatus === 'fixed') {
+        $recalculationResult = [
+            'recalculated' => false,
+            'message'      => 'Complaint was already marked Fixed; no duplicate score boost applied.'
+        ];
+    } else {
+        $recalculationResult = recalculateRoadSegmentForComplaint($complaintId, $newStatus, $note, $repairEvidencePhoto);
+    }
 
     // Log Audit Trail
     logAudit(

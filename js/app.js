@@ -121,10 +121,39 @@ const SafeCity = {
     }
   },
 
+  // Local time stamp formatted as "YYYY-MM-DD HH:mm:ss" (avoids UTC 5.5h IST offset bug)
+  nowStamp(date = new Date()) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} `
+         + `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  },
+
+  // Safari-safe local Date parser for "YYYY-MM-DD HH:mm:ss" and ISO timestamps
+  parseLocalDate(dateString) {
+    if (!dateString) return null;
+    if (dateString instanceof Date) return isNaN(dateString.getTime()) ? null : dateString;
+    const str = String(dateString).trim();
+    // Match "YYYY-MM-DD HH:mm:ss" or "YYYY-MM-DD" explicitly as LOCAL time
+    const m = str.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+    if (m) {
+      return new Date(
+        parseInt(m[1], 10),
+        parseInt(m[2], 10) - 1,
+        parseInt(m[3], 10),
+        parseInt(m[4] || '0', 10),
+        parseInt(m[5] || '0', 10),
+        parseInt(m[6] || '0', 10)
+      );
+    }
+    const parsed = new Date(str);
+    return isNaN(parsed.getTime()) ? null : parsed;
+  },
+
   formatDate(dateString) {
     if (!dateString) return 'N/A';
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    const date = this.parseLocalDate(dateString);
+    if (!date) return String(dateString);
+    return date.toLocaleDateString('en-IN', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',

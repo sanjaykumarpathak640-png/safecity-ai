@@ -484,11 +484,15 @@ document.addEventListener('DOMContentLoaded', () => {
         SafeCity.closeModal('officer-action-modal');
         SafeCity.showToast(res.message, 'success');
 
-        // If recalculation occurred, show transparent alert
+        // If recalculation occurred, show simple matching repair notice (no contradictory numbers)
         if (data.recalculation && data.recalculation.recalculated) {
           const r = data.recalculation;
           setTimeout(() => {
-            SafeCity.showToast(`✨ Signature Connected Feature Triggered: ${r.reason}`, 'info', 7000);
+            SafeCity.showToast(r.reason, 'info', 7000);
+          }, 600);
+        } else if (data.recalculation && data.recalculation.message && data.new_status !== 'fixed') {
+          setTimeout(() => {
+            SafeCity.showToast(data.recalculation.message, 'info', 5000);
           }, 600);
         }
 

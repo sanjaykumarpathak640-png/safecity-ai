@@ -292,18 +292,39 @@ function cancelSos() {
   API.post('php/save_sos.php', formData).catch(e => console.warn('Cancel log notice:', e));
 }
 
+function isIosDevice() {
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua)) return true;
+  // iPadOS reports "Macintosh" with touch support
+  if (/Macintosh/i.test(ua) && navigator.maxTouchPoints && navigator.maxTouchPoints > 1) return true;
+  return false;
+}
+
+// Clean phone number and ensure 10-digit Indian numbers include +91 country code
+function formatIndianSmsNumber(raw) {
+  let cleaned = String(raw || '').replace(/[^0-9+]/g, '');
+  if (/^[6-9]\d{9}$/.test(cleaned) || /^\d{10}$/.test(cleaned)) {
+    cleaned = '+91' + cleaned;
+  } else if (/^91\d{10}$/.test(cleaned)) {
+    cleaned = '+' + cleaned;
+  }
+  return cleaned;
+}
+
 function populateSendAlertPanel() {
   const message = buildSosMessage();
   const encodedMsg = encodeURIComponent(message);
   const contacts = getEmergencyContacts();
-  const numbersRaw = contacts.map(c => c.phone.replace(/[^0-9+]/g, '')).filter(Boolean).join(',');
+  const numbersRaw = contacts.map(c => formatIndianSmsNumber(c.phone)).filter(Boolean).join(',');
 
   const msgPreview = document.getElementById('sos-message-preview');
   if (msgPreview) msgPreview.textContent = message;
 
+  // iOS/iPadOS requires "&body=", Android & others require "?body="
+  const smsSep = isIosDevice() ? '&body=' : '?body=';
   const smsBtn = document.getElementById('btn-sos-sms');
   if (smsBtn) {
-    smsBtn.href = numbersRaw ? `sms:${numbersRaw}?body=${encodedMsg}` : `sms:?body=${encodedMsg}`;
+    smsBtn.href = numbersRaw ? `sms:${numbersRaw}${smsSep}${encodedMsg}` : `sms:${smsSep}${encodedMsg}`;
   }
 
   const waBtn = document.getElementById('btn-sos-whatsapp');

@@ -430,6 +430,8 @@
 }
 
 .sos-giant-btn {
+  position: relative;
+  z-index: 2;
   width: 175px;
   height: 175px;
   border-radius: 50%;
@@ -461,6 +463,8 @@
 .sos-pulse-wave {
   position: absolute;
   inset: 0;
+  z-index: 1;
+  pointer-events: none; /* Never swallow clicks/taps meant for #sos-trigger-btn */
   border-radius: 50%;
   border: 2px solid rgba(239, 68, 68, 0.5);
   animation: sosPulse 2s infinite cubic-bezier(0.36, 0.11, 0.89, 0.32);
