@@ -1,12 +1,17 @@
 /**
- * SafeCity AI — Stylised Low-Poly 3D Night City Hero (Three.js ES module)
+ * SafeCity AI — Upgraded Realistic Low-Poly 3D Night City Hero (js/hero3d.js)
  * Purely decorative background canvas (pointer-events: none).
- * Story intro (~6s) then calm orbit, parallax, floating dust particles.
- * Uses InstancedMesh for buildings & windows, caps DPR, pauses offscreen/hidden,
- * and falls back cleanly to static CSS illustration on reduced motion or no WebGL.
+ * Features:
+ *  - ACESFilmicToneMapping + SRGBColorSpace + RoomEnvironment reflections
+ *  - Gradient night sky dome + stars + exponential fog
+ *  - Procedural facade window emissiveMap + wet-road roughness map
+ *  - Streetlight poles + additive light cones + moving instanced cars (headlights/taillights)
+ *  - Safe emerald route line with moving light pulse + destination radar ring + amber/red risky route
+ *  - UnrealBloomPass on MEDIUM/HIGH tier with automatic FPS downgrade
+ *  - Pauses when hidden or scrolled offscreen; static CSS fallback if no WebGL / reduced motion
  */
 
-const prefersReducedMotion =
+const prefersReduced =
   typeof window !== 'undefined' &&
   window.matchMedia &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20,343 +25,323 @@ function hasWebGL() {
   }
 }
 
-function scheduleStart(fn) {
-  if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(fn, { timeout: 1200 });
-  } else {
-    setTimeout(fn, 180);
+function detectTier() {
+  const mobile = window.innerWidth <= 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const mem = navigator.deviceMemory || 4;
+  const cores = navigator.hardwareConcurrency || 4;
+  if (mobile || mem <= 2 || cores <= 2) return 'LOW';
+  if (mem >= 8 && cores >= 6) return 'HIGH';
+  return 'MEDIUM';
+}
+
+function createWindowTex(THREE) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 256, 512);
+  for (let r = 0; r < 20; r++) {
+    for (let col = 0; col < 8; col++) {
+      const h = Math.sin(r * 17.3 + col * 39.7) * 43758.5453;
+      const rnd = h - Math.floor(h);
+      if (rnd > 0.6) {
+        ctx.fillStyle = rnd > 0.86 ? '#67E8F9' : rnd > 0.72 ? '#FDE68A' : '#CBD5E1';
+        ctx.globalAlpha = 0.55;
+        ctx.fillRect(col * 32 + 7, r * 25 + 6, 15, 11);
+      }
+    }
   }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createRoadRoughTex(THREE) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#404040'; ctx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 24; i++) {
+    const x = Math.random() * 128, y = Math.random() * 128, r = 10 + Math.random() * 20;
+    const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+    g.addColorStop(0, 'rgba(15,15,15,0.85)');
+    g.addColorStop(1, 'rgba(70,70,70,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 6);
+  return tex;
 }
 
 async function initHero3D() {
   const stage = document.getElementById('hero-3d-section');
   const canvas = document.getElementById('hero-3d-canvas');
-  if (!stage || !canvas) return;
-  if (prefersReducedMotion || !hasWebGL()) return;
+  if (!stage || !canvas || prefersReduced || !hasWebGL()) return;
 
-  let THREE;
+  let tier = detectTier();
+  let THREE, RoomEnvironment, EffectComposer, RenderPass, UnrealBloomPass, OutputPass;
   try {
-    THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
-  } catch (err) {
-    // Graceful static CSS fallback if CDN is blocked/offline
+    const base = 'https://cdn.jsdelivr.net/npm/three@0.160.0';
+    const [tMod, rmMod] = await Promise.all([
+      import(`${base}/build/three.module.js`),
+      import(`${base}/examples/jsm/environments/RoomEnvironment.js`)
+    ]);
+    THREE = tMod; RoomEnvironment = rmMod.RoomEnvironment;
+    if (tier !== 'LOW') {
+      const [ec, rp, ub, op] = await Promise.all([
+        import(`${base}/examples/jsm/postprocessing/EffectComposer.js`),
+        import(`${base}/examples/jsm/postprocessing/RenderPass.js`),
+        import(`${base}/examples/jsm/postprocessing/UnrealBloomPass.js`),
+        import(`${base}/examples/jsm/postprocessing/OutputPass.js`)
+      ]);
+      EffectComposer = ec.EffectComposer; RenderPass = rp.RenderPass;
+      UnrealBloomPass = ub.UnrealBloomPass; OutputPass = op.OutputPass;
+    }
+  } catch (e) {
     return;
   }
 
-  const isMobile = window.innerWidth <= 768;
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: !isMobile,
-    alpha: true,
-    powerPreference: 'high-performance'
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.0 : 1.5));
-  renderer.setClearColor(0x070b14, 0);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'LOW', alpha: true, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.useLegacyLights = false;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier === 'HIGH' ? 1.5 : tier === 'MEDIUM' ? 1.25 : 1.0));
+  renderer.setClearColor(0x070b14, 1);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x070b14, 0.028);
+  scene.fog = new THREE.FogExp2(0x070b14, 0.025);
 
-  const camera = new THREE.PerspectiveCamera(46, 1, 0.5, 160);
-  camera.position.set(0, 26, 44);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = envTex;
+  pmrem.dispose();
 
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 180);
+  camera.position.set(0, 24, 42);
+
+  let composer = null;
   function resize() {
-    const rect = stage.getBoundingClientRect();
-    const w = Math.max(1, rect.width);
-    const h = Math.max(1, rect.height);
+    const r = stage.getBoundingClientRect();
+    const w = Math.max(1, r.width), h = Math.max(1, r.height);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    if (composer) composer.setSize(w, h);
   }
   resize();
   window.addEventListener('resize', resize, { passive: true });
 
-  // Soft city lighting
-  scene.add(new THREE.AmbientLight(0x1e3a5f, 1.35));
-  const rim = new THREE.DirectionalLight(0x22d3ee, 0.85);
-  rim.position.set(16, 28, -12);
-  scene.add(rim);
-  const emeraldFill = new THREE.PointLight(0x10b981, 2.2, 55);
-  emeraldFill.position.set(6, 5, 4);
-  scene.add(emeraldFill);
+  // Gradient sky dome + subtle stars
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(125, 20, 14),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false,
+      vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: 'varying vec3 vP; void main(){ float h=clamp((normalize(vP).y+0.08)*1.5,0.0,1.0); gl_FragColor=vec4(mix(vec3(0.04,0.14,0.20),vec3(0.02,0.03,0.07),pow(h,0.75)),1.0); }'
+    })
+  );
+  scene.add(sky);
 
-  // Ground plane + faint road grid
+  const starCount = tier === 'LOW' ? 140 : 320;
+  const sp = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    const r = 70 + Math.random() * 35;
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.random() * Math.PI * 0.42;
+    sp[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    sp[i * 3 + 1] = 18 + r * Math.cos(ph);
+    sp[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+  }
+  const sGeo = new THREE.BufferGeometry();
+  sGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  scene.add(new THREE.Points(sGeo, new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.4, transparent: true, opacity: 0.7 })));
+
+  // Lighting
+  scene.add(new THREE.AmbientLight(0x1e3a5f, 1.1));
+  const rim = new THREE.DirectionalLight(0x22d3ee, 1.25);
+  rim.position.set(18, 28, -14);
+  scene.add(rim);
+
+  const winTex = createWindowTex(THREE);
+  const roadRough = createRoadRoughTex(THREE);
+
+  // Wet-road ground
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(140, 140),
-    new THREE.MeshStandardMaterial({ color: 0x060a13, roughness: 0.92, metalness: 0.1 })
+    new THREE.MeshStandardMaterial({ color: 0x060a14, roughness: 0.45, roughnessMap: roadRough, metalness: 0.35 })
   );
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
 
   const grid = new THREE.GridHelper(110, 22, 0x164e63, 0x0f1f36);
-  grid.position.y = 0.02;
+  grid.position.y = 0.03;
   grid.material.transparent = true;
-  grid.material.opacity = 0.45;
+  grid.material.opacity = 0.42;
   scene.add(grid);
 
-  // Instanced low-poly night city buildings
-  const cityPositions = [];
-  const step = 5;
+  // Instanced buildings with procedural window emissiveMap
+  const coords = [];
   for (let gx = -5; gx <= 5; gx++) {
     for (let gz = -5; gz <= 4; gz++) {
-      // Keep central safe avenue & dark side street clear
       if (gx === -1 || gx === 0 || gz === 0) continue;
-      if (Math.abs(gx) <= 1 && gz >= -1 && gz <= 2) continue;
-      const x = gx * step;
-      const z = gz * step;
-      const dist = Math.hypot(x, z);
-      const maxH = dist < 16 ? 11 : 7;
-      const h = 1.8 + ((Math.sin(gx * 12.9898 + gz * 78.233) * 43758.5453) % 1 + 1) % 1 * maxH;
-      const w = 2.8 + ((Math.sin(gx * 4.1 + gz * 7.3) + 1) * 0.45);
-      const d = 2.8 + ((Math.cos(gx * 3.7 + gz * 5.9) + 1) * 0.45);
-      cityPositions.push({ x, z, w, h, d });
+      const x = gx * 5, z = gz * 5;
+      const h = 1.8 + (((Math.sin(gx * 12.98 + gz * 78.23) * 43758.5) % 1 + 1) % 1) * (Math.hypot(x, z) < 16 ? 11.5 : 7);
+      coords.push({ x, z, h, w: 2.9 + Math.abs(Math.sin(gx * 3.1)) * 0.9, d: 2.9 + Math.abs(Math.cos(gz * 4.3)) * 0.9 });
     }
   }
-
-  const buildingGeo = new THREE.BoxGeometry(1, 1, 1);
-  const buildingMat = new THREE.MeshStandardMaterial({
-    color: 0x0b1526,
-    roughness: 0.68,
-    metalness: 0.32
-  });
-  const buildings = new THREE.InstancedMesh(buildingGeo, buildingMat, cityPositions.length);
+  const bInst = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ color: 0x0b1526, roughness: 0.62, metalness: 0.3, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.85 }),
+    coords.length
+  );
   const dummy = new THREE.Object3D();
-  const bColor = new THREE.Color();
-
-  // Instanced tiny lit windows
-  const winData = [];
-  cityPositions.forEach((b, i) => {
+  coords.forEach((b, i) => {
     dummy.position.set(b.x, b.h / 2, b.z);
     dummy.scale.set(b.w, b.h, b.d);
     dummy.updateMatrix();
-    buildings.setMatrixAt(i, dummy.matrix);
-
-    const shade = 0.04 + (i % 4) * 0.012;
-    bColor.setRGB(shade, shade * 1.45, shade * 2.25);
-    buildings.setColorAt(i, bColor);
-
-    const rows = Math.max(1, Math.min(isMobile ? 2 : 4, Math.floor(b.h / 2.2)));
-    for (let r = 0; r < rows; r++) {
-      if ((i + r) % 2 !== 0) continue;
-      const wy = 1.3 + r * 2.0;
-      if (wy < b.h - 0.6) {
-        winData.push({
-          x: b.x + ((r % 2 === 0 ? -0.25 : 0.25) * b.w),
-          y: wy,
-          z: b.z + b.d / 2 + 0.04,
-          warm: (i + r) % 3 === 0
-        });
-      }
-    }
+    bInst.setMatrixAt(i, dummy.matrix);
   });
-  buildings.instanceMatrix.needsUpdate = true;
-  if (buildings.instanceColor) buildings.instanceColor.needsUpdate = true;
-  scene.add(buildings);
+  scene.add(bInst);
 
-  const winGeo = new THREE.PlaneGeometry(0.46, 0.34);
-  const winMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-  const windows = new THREE.InstancedMesh(winGeo, winMat, winData.length);
-  const wColor = new THREE.Color();
-  winData.forEach((w, i) => {
-    dummy.position.set(w.x, w.y, w.z);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    windows.setMatrixAt(i, dummy.matrix);
-    wColor.setHex(w.warm ? 0xfbbf24 : 0x67e8f9);
-    windows.setColorAt(i, wColor);
-  });
-  windows.instanceMatrix.needsUpdate = true;
-  if (windows.instanceColor) windows.instanceColor.needsUpdate = true;
-  scene.add(windows);
+  // Streetlight poles + additive glow cones along safe avenue
+  const coneGeo = new THREE.ConeGeometry(1.5, 3.0, 12, 1, true);
+  const lampCones = [];
+  for (let i = 0; i < 6; i++) {
+    const z = -14 + i * 5.2;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 6), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+    pole.position.set(-2.3, 1.6, z);
+    const cone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    cone.position.set(-2.3, 1.7, z);
+    scene.add(pole, cone);
+    lampCones.push(cone);
+  }
 
-  // Streetlights along the safe corridor (flicker ON one by one)
-  const lampPts = [
-    [-2.5, 16], [-2.5, 10], [-2.5, 4], [-2.5, -2], [-2.5, -8], [4, -10]
-  ];
-  const lampHeads = [];
-  const lampGeo = new THREE.SphereGeometry(0.28, 8, 8);
-  const poleGeo = new THREE.CylinderGeometry(0.05, 0.07, 2.3, 6);
-  const poleMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
-  lampPts.forEach(([lx, lz]) => {
-    const pole = new THREE.Mesh(poleGeo, poleMat);
-    pole.position.set(lx, 1.15, lz);
-    scene.add(pole);
-    const mat = new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.08 });
-    const head = new THREE.Mesh(lampGeo, mat);
-    head.position.set(lx, 2.35, lz);
-    scene.add(head);
-    lampHeads.push(head);
-  });
+  // Instanced moving cars (white headlights + red taillights)
+  const carCount = tier === 'LOW' ? 5 : 10;
+  const carInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.75, 0.38, 1.35), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.3 }), carCount);
+  const hlInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.65, 0.14, 0.12), new THREE.MeshBasicMaterial({ color: 0xf8fafc }), carCount);
+  const tlInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.65, 0.14, 0.12), new THREE.MeshBasicMaterial({ color: 0xef4444 }), carCount);
+  const cars = Array.from({ length: carCount }, (_, i) => ({
+    dir: i % 2 === 0 ? 1 : -1,
+    speed: 4.5 + (i % 3) * 1.4,
+    offset: (i * 7.1) % 50 - 25,
+    lane: i % 2 === 0 ? -1.1 : 1.1
+  }));
+  scene.add(carInst, hlInst, tlInst);
 
-  // Safe route (emerald glowing line that draws itself from A to B)
-  const safeCurvePts = [
-    new THREE.Vector3(-2.5, 0.18, 17),
-    new THREE.Vector3(-2.5, 0.18, 0),
-    new THREE.Vector3(-2.5, 0.18, -10),
-    new THREE.Vector3(6, 0.18, -10)
-  ];
-  const safeCurve = new THREE.CatmullRomCurve3(safeCurvePts, false, 'catmullrom', 0.15);
-  const safeSampleCount = 90;
-  const safePositions = safeCurve.getPoints(safeSampleCount);
-  const safeLineGeo = new THREE.BufferGeometry().setFromPoints(safePositions);
-  safeLineGeo.setDrawRange(0, 0);
-  const safeLineMat = new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.95 });
-  const safeLine = new THREE.Line(safeLineGeo, safeLineMat);
-  scene.add(safeLine);
+  // Safe emerald route + pulse + radar ring + risky red dashed route
+  const safeCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-2, 0.3, 16), new THREE.Vector3(-2, 0.3, 4),
+    new THREE.Vector3(-2, 0.3, -6), new THREE.Vector3(-2, 0.3, -16)
+  ]);
+  const safeMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.0 });
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(safeCurve, 40, 0.22, 8, false), safeMat));
 
-  // Subtle glowing ribbon tube for stronger visibility
-  const safePulseSphere = new THREE.Mesh(
-    new THREE.SphereGeometry(0.45, 12, 12),
-    new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.95 })
-  );
-  scene.add(safePulseSphere);
+  const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 14), new THREE.MeshBasicMaterial({ color: 0xa7f3d0, transparent: true, opacity: 0 }));
+  scene.add(pulse);
 
-  // Destination shield/radar ring at Point B
-  const destRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.85, 1.15, 32),
-    new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0 })
-  );
-  destRing.rotation.x = -Math.PI / 2;
-  destRing.position.set(6, 0.16, -10);
-  scene.add(destRing);
+  const radar = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.35, 36), new THREE.MeshBasicMaterial({ color: 0x14b8a6, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending }));
+  radar.rotation.x = -Math.PI / 2; radar.position.set(-2, 0.18, -16);
+  scene.add(radar);
 
-  const originDot = new THREE.Mesh(
-    new THREE.CircleGeometry(0.55, 20),
-    new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.9 })
-  );
-  originDot.rotation.x = -Math.PI / 2;
-  originDot.position.set(-2.5, 0.16, 17);
-  scene.add(originDot);
-
-  // Risky route (red dashed line along darker street)
-  const riskyPts = [
-    new THREE.Vector3(-2.5, 0.16, 17),
-    new THREE.Vector3(-12.5, 0.16, 10),
-    new THREE.Vector3(-12.5, 0.16, -10),
-    new THREE.Vector3(6, 0.16, -10)
-  ];
-  const riskyGeo = new THREE.BufferGeometry().setFromPoints(riskyPts);
-  const riskyMat = new THREE.LineDashedMaterial({
-    color: 0xef4444,
-    dashSize: 0.9,
-    gapSize: 0.7,
-    transparent: true,
-    opacity: 0
-  });
-  const riskyLine = new THREE.Line(riskyGeo, riskyMat);
+  const riskyPts = [new THREE.Vector3(-2, 0.28, 16), new THREE.Vector3(7, 0.28, 8), new THREE.Vector3(10, 0.28, -4), new THREE.Vector3(-2, 0.28, -16)];
+  const riskyLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.CatmullRomCurve3(riskyPts).getPoints(48)), new THREE.LineDashedMaterial({ color: 0xef4444, dashSize: 0.9, gapSize: 0.55, transparent: true, opacity: 0 }));
   riskyLine.computeLineDistances();
   scene.add(riskyLine);
 
-  // Soft floating firefly/light-dust particles
-  const pCount = isMobile ? 45 : 95;
-  const pPos = new Float32Array(pCount * 3);
-  for (let i = 0; i < pCount; i++) {
-    pPos[i * 3] = (Math.random() - 0.5) * 65;
-    pPos[i * 3 + 1] = 1.5 + Math.random() * 16;
-    pPos[i * 3 + 2] = (Math.random() - 0.5) * 55;
+  if (tier !== 'LOW' && EffectComposer) {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(stage.clientWidth || 1280, stage.clientHeight || 720), 0.34, 0.5, 0.72));
+    composer.addPass(new OutputPass());
   }
-  const pGeo = new THREE.BufferGeometry();
-  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-  const pMat = new THREE.PointsMaterial({
-    color: 0x67e8f9,
-    size: isMobile ? 0.24 : 0.28,
-    transparent: true,
-    opacity: 0.52,
-    depthWrite: false
-  });
-  const particles = new THREE.Points(pGeo, pMat);
-  scene.add(particles);
 
-  // Parallax state
-  let pointerX = 0;
-  let pointerY = 0;
+  let visible = true, hidden = document.hidden, ptrX = 0, ptrY = 0;
   window.addEventListener('pointermove', (e) => {
-    pointerX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-    pointerY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+    ptrX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+    ptrY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
   }, { passive: true });
 
-  // Pause rendering when tab hidden or hero scrolled out of view
-  let isVisible = true;
-  let isTabActive = !document.hidden;
-  let rafId = null;
-
-  const observer = new IntersectionObserver((entries) => {
-    isVisible = entries[0]?.isIntersecting ?? true;
-    if (isVisible && isTabActive && !rafId) startLoop();
-  }, { threshold: 0.05 });
-  observer.observe(stage);
-
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((es) => {
+      visible = es[0].isIntersecting;
+      if (visible && !hidden && !rafId) rafId = requestAnimationFrame(render);
+    }, { threshold: 0.05 }).observe(stage);
+  }
   document.addEventListener('visibilitychange', () => {
-    isTabActive = !document.hidden;
-    if (isVisible && isTabActive && !rafId) startLoop();
+    hidden = document.hidden;
+    if (!hidden && visible && !rafId) rafId = requestAnimationFrame(render);
   });
+  window.addEventListener('pagehide', () => { [winTex, roadRough, envTex].forEach((t) => t?.dispose()); });
 
-  // Fade canvas in cleanly
-  canvas.classList.add('is-ready');
+  canvas.style.opacity = '1';
+  const start = performance.now();
+  let frames = 0, fpsChecked = false, rafId = null;
 
-  const startTime = performance.now();
-  const loopPeriod = 12.0; // 6s story intro + 6s calm hold before smooth replay
-
-  function renderFrame(now) {
+  function render(now) {
     rafId = null;
-    if (!isVisible || !isTabActive) return;
+    if (!visible || hidden) return;
+    const t = (now - start) * 0.001;
 
-    const elapsed = (now - startTime) / 1000;
-    const t = elapsed < 6 ? elapsed : (elapsed < loopPeriod ? 6 : 6 + ((elapsed - 6) % 6));
-
-    // 1. Camera glide-in (0–2.4s) then slow calm orbit + gentle parallax
-    const glide = Math.min(1, elapsed / 2.6);
-    const easedGlide = 1 - Math.pow(1 - glide, 3);
-    const orbitAngle = Math.sin(elapsed * 0.14) * 0.36;
-    const baseRadius = 38 - easedGlide * 9;
-    const targetX = Math.sin(orbitAngle) * baseRadius + pointerX * 2.6;
-    const targetY = 23 - easedGlide * 6.5 - pointerY * 1.4;
-    const targetZ = Math.cos(orbitAngle) * baseRadius;
-
-    camera.position.lerp(new THREE.Vector3(targetX, targetY, targetZ), 0.06);
-    camera.lookAt(0, 1.5, 0);
-
-    // 2. Streetlights flicker ON one by one (1.2s–3.0s)
-    lampHeads.forEach((h, i) => {
-      const onset = 1.1 + i * 0.32;
-      if (elapsed >= onset) {
-        const flicker = elapsed < onset + 0.35 ? (Math.sin(elapsed * 42) > 0 ? 0.95 : 0.25) : 0.95;
-        h.material.opacity = flicker;
-      } else {
-        h.material.opacity = 0.08;
+    if (!fpsChecked) {
+      frames++;
+      if (now - start > 2000) {
+        fpsChecked = true;
+        if ((frames * 1000) / (now - start) < 45 && tier !== 'LOW') {
+          tier = 'LOW'; composer = null; renderer.setPixelRatio(1);
+        }
       }
-    });
-
-    // 3. Glowing emerald safe route draws itself (2.0s–4.4s) + moving light pulse
-    const drawProg = Math.min(1, Math.max(0, (elapsed - 2.0) / 2.2));
-    safeLineGeo.setDrawRange(0, Math.floor(drawProg * (safeSampleCount + 1)));
-    const pulseU = drawProg < 1 ? drawProg : ((elapsed * 0.28) % 1);
-    const pulsePt = safeCurve.getPoint(Math.max(0.01, Math.min(0.99, pulseU)));
-    safePulseSphere.position.copy(pulsePt);
-    safePulseSphere.scale.setScalar(0.85 + Math.sin(elapsed * 6) * 0.18);
-
-    // 4. Destination shield/radar ring pulse (appears after 3.9s)
-    if (elapsed > 3.9) {
-      const ringPhase = ((elapsed - 3.9) * 0.75) % 1;
-      destRing.scale.setScalar(0.75 + ringPhase * 2.2);
-      destRing.material.opacity = (1 - ringPhase) * 0.75;
     }
 
-    // 5. Red dashed risky route fades in (4.6s–6.0s)
-    const riskyProg = Math.min(1, Math.max(0, (elapsed - 4.6) / 1.4));
-    riskyMat.opacity = riskyProg * 0.72;
+    // Intro glide (~5s) then calm parallax orbit
+    const intro = Math.min(1, t / 4.8);
+    const ease = 1 - Math.pow(1 - intro, 3);
+    const orbit = Math.sin(t * 0.14) * 3.8;
+    camera.position.x = orbit + ptrX * 2.2;
+    camera.position.y = (26 - ease * 11.5) - ptrY * 1.1;
+    camera.position.z = (44 - ease * 18) ;
+    camera.lookAt(0, 1.5, -2);
 
-    // Gentle floating particles drift
-    particles.rotation.y = elapsed * 0.025;
-    particles.position.y = Math.sin(elapsed * 0.4) * 0.35;
+    // Streetlights flicker ON sequentially
+    lampCones.forEach((c, i) => {
+      const on = Math.max(0, Math.min(1, (t - 0.8 - i * 0.35) * 1.8));
+      c.material.opacity = on * 0.2;
+    });
 
-    renderer.render(scene, camera);
-    rafId = requestAnimationFrame(renderFrame);
+    safeMat.opacity = Math.max(0, Math.min(0.95, (t - 1.6) * 0.6));
+    pulse.material.opacity = safeMat.opacity;
+    if (safeMat.opacity > 0.05) pulse.position.copy(safeCurve.getPoint((t * 0.28) % 1));
+
+    const rp = (t * 0.65) % 1;
+    radar.scale.setScalar(0.8 + rp * 4.5);
+    radar.material.opacity = safeMat.opacity * (1 - rp) * 0.7;
+
+    riskyLine.material.opacity = Math.max(0, Math.min(0.7, (t - 3.0) * 0.55));
+
+    // Moving cars
+    cars.forEach((c, i) => {
+      const z = ((c.offset + t * c.speed * c.dir + 28) % 56 + 56) % 56 - 28;
+      dummy.position.set(c.lane, 0.22, z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      carInst.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(c.lane, 0.2, z + c.dir * 0.68);
+      hlInst.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(c.lane, 0.2, z - c.dir * 0.68);
+      tlInst.setMatrixAt(i, dummy.matrix);
+    });
+    carInst.instanceMatrix.needsUpdate = true;
+    hlInst.instanceMatrix.needsUpdate = true;
+    tlInst.instanceMatrix.needsUpdate = true;
+
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
+    rafId = requestAnimationFrame(render);
   }
-
-  function startLoop() {
-    if (!rafId) rafId = requestAnimationFrame(renderFrame);
-  }
-
-  startLoop();
+  rafId = requestAnimationFrame(render);
 }
 
-scheduleStart(initHero3D);
+if ('requestIdleCallback' in window) window.requestIdleCallback(initHero3D, { timeout: 900 });
+else setTimeout(initHero3D, 150);

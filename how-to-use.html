@@ -14,14 +14,16 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/fx.css">
   <link rel="stylesheet" href="css/how-to-use.css">
 </head>
 <body class="htu-page">
 
-  <!-- Top Scroll Progress Line -->
+  <!-- Top Scroll Progress Line + Thin 3D Loader -->
   <div class="htu-progress-track" aria-hidden="true">
     <div id="htu-progress-bar" class="htu-progress-bar"></div>
   </div>
+  <div id="htu-loader" class="htu-loader" aria-hidden="true"></div>
 
   <!-- Navigation (Active on How to Use) -->
   <header class="navbar">
@@ -219,7 +221,10 @@
     <button type="button" class="htu-pill-btn" data-step="5">06 SOS</button>
   </nav>
 
-  <!-- Scene Lighting Toggle (Night vs Dusk) -->
+  <!-- Scene Lighting & Optional Sound Toggles (OFF by default) -->
+  <button type="button" id="htu-sound-toggle" class="htu-sound-toggle" aria-label="Toggle optional ambient sound">
+    <i class="fa-solid fa-volume-xmark"></i> Sound off
+  </button>
   <button type="button" id="htu-light-toggle" class="htu-light-toggle" aria-label="Toggle streetlights lighting">
     <i class="fa-solid fa-lightbulb"></i> Streetlights on
   </button>
@@ -237,6 +242,7 @@
   <script src="js/auth.js"></script>
   <script src="js/app.js"></script>
   <script src="js/ui-motion.js"></script>
+  <script type="module" src="js/fx/fx-core.js"></script>
   <script type="module" src="js/how-to-use-3d.js"></script>
 </body>
 </html>

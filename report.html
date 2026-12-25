@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/fx.css">
 </head>
 <body>
 
@@ -50,6 +51,12 @@
     <div class="page-header">
       <h1 class="page-title"><i class="fa-solid fa-camera-retro" style="color: var(--accent-cyan);"></i> Report a City Problem</h1>
       <p class="page-subtitle">Submit infrastructure hazards with geotagging and photographic evidence to trigger municipal dispatch</p>
+    </div>
+
+    <div class="sc-report-steps" aria-label="Reporting progress steps">
+      <div class="sc-rstep is-active"><span class="num">1</span><span>Problem Details</span></div>
+      <div class="sc-rstep"><span class="num">2</span><span>Photo &amp; Place</span></div>
+      <div class="sc-rstep"><span class="num">3</span><span>Severity &amp; Submit</span></div>
     </div>
 
     <div id="report-container">
@@ -235,6 +242,7 @@
   <script src="js/map.js"></script>
   <script src="js/report.js"></script>
   <script src="js/ui-motion.js"></script>
+  <script type="module" src="js/fx/fx-core.js"></script>
 </body>
 </html>
 

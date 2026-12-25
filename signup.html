@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/fx.css">
 </head>
 <body>
 
@@ -33,6 +34,15 @@
 
   <!-- Signup Form Container -->
   <main class="main-content" style="display: flex; align-items: center; justify-content: center; padding: 2rem 1.5rem;">
+    <div class="sc-auth-split">
+      <div class="sc-auth-visual" aria-hidden="true">
+        <canvas id="auth-3d-canvas"></canvas>
+        <div class="sc-auth-visual-copy">
+          <div style="font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; color: #67E8F9; text-transform: uppercase; margin-bottom: 0.4rem;">Join SafeCity AI</div>
+          <h2 style="font-size: 1.45rem; font-weight: 700; margin-bottom: 0.35rem;">Report Hazards. Protect Your Neighborhood.</h2>
+          <p style="font-size: 0.85rem; color: #94A3B8;">Public signup creates a citizen account so you can file geotagged reports, rate roads, and save SOS contacts.</p>
+        </div>
+      </div>
     <div class="card" style="width: 100%; max-width: 540px; padding: 2.25rem;">
       <div style="text-align: center; margin-bottom: 2rem;">
         <div style="width: 52px; height: 52px; border-radius: var(--radius-md); background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 1rem; border: 1px solid var(--border-highlight);">
@@ -99,6 +109,7 @@
         Already registered? <a href="login.html" style="color: var(--accent-cyan-light); font-weight: 600; text-decoration: none;">Sign in here</a>
       </div>
     </div>
+    </div>
   </main>
 
   <script src="js/api.js"></script>
@@ -151,6 +162,8 @@
     });
   </script>
   <script src="js/ui-motion.js"></script>
+  <script type="module" src="js/fx/auth-scene3d.js"></script>
+  <script type="module" src="js/fx/fx-core.js"></script>
 </body>
 </html>
 

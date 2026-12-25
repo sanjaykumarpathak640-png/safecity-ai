@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/fx.css">
 </head>
 <body>
 
@@ -67,7 +68,7 @@
         </div>
       </div>
       
-      <h1 style="font-size: clamp(2.25rem, 5vw, 3.9rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.035em; margin-bottom: 1.25rem;">
+      <h1 data-split-words style="font-size: clamp(2.25rem, 5vw, 3.9rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.035em; margin-bottom: 1.25rem;">
         Smarter Cities. <span style="background: linear-gradient(135deg, #10B981, #14B8A6, #22D3EE); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Safer Journeys.</span><br>Transparent Civic Decisions.
       </h1>
 
@@ -78,16 +79,13 @@
       <!-- Primary CTAs -->
       <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2rem;">
         <a href="route.html" class="btn btn-primary btn-lg">
-          <i class="fa-solid fa-route"></i> Open SafeRoute Live Map
+          <i class="fa-solid fa-route"></i> Compare safe routes
         </a>
-        <a href="report.html" class="btn btn-secondary btn-lg" style="border-color: var(--border-highlight);">
-          <i class="fa-solid fa-camera" style="color: var(--accent-cyan);"></i> Report a City Hazard
+        <a href="how-to-use.html" class="btn btn-secondary btn-lg" style="border-color: var(--border-highlight);">
+          <i class="fa-solid fa-circle-play" style="color: var(--accent-cyan);"></i> How it works
         </a>
-        <a href="officer-dashboard.html" class="btn btn-outline btn-lg">
-          <i class="fa-solid fa-user-shield"></i> Officer Portal
-        </a>
-        <a href="how-to-use.html" class="btn btn-outline btn-lg">
-          <i class="fa-solid fa-circle-play"></i> See how it works
+        <a href="report.html" class="btn btn-outline btn-lg">
+          <i class="fa-solid fa-camera"></i> Report a hazard
         </a>
       </div>
 
@@ -166,18 +164,19 @@
         Unlike isolated reporting apps or static map pins, SafeCity AI connects municipal field action to personal safety scores in a verified feedback loop:
       </p>
 
-      <div class="grid-3" style="margin-bottom: 1.5rem;">
-        <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+      <div id="sc-repair-loop" class="sc-loop-rail">
+        <div class="sc-loop-track" aria-hidden="true"><div class="sc-loop-fill"></div></div>
+        <div class="sc-loop-step">
           <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--color-danger-bg); color: var(--color-danger); display: flex; align-items: center; justify-content: center; font-weight: 800; margin-bottom: 0.75rem;">1</div>
           <h4 style="font-size: 1rem; margin-bottom: 0.35rem;">Hazard Reported</h4>
           <p style="font-size: 0.85rem; color: var(--text-secondary);">Citizen reports a broken streetlight or pothole. Route segment lighting/road factors are penalized.</p>
         </div>
-        <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+        <div class="sc-loop-step">
           <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--color-caution-bg); color: var(--color-caution); display: flex; align-items: center; justify-content: center; font-weight: 800; margin-bottom: 0.75rem;">2</div>
           <h4 style="font-size: 1rem; margin-bottom: 0.35rem;">Officer Verification</h4>
           <p style="font-size: 0.85rem; color: var(--text-secondary);">Municipal crew repairs the fixture and the officer uploads verifiable after-repair photographic evidence.</p>
         </div>
-        <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-highlight);">
+        <div class="sc-loop-step">
           <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--color-safe-bg); color: var(--color-safe); display: flex; align-items: center; justify-content: center; font-weight: 800; margin-bottom: 0.75rem;">3</div>
           <h4 style="font-size: 1rem; margin-bottom: 0.35rem;">Safety Score Updates</h4>
           <p style="font-size: 0.85rem; color: var(--text-secondary);">The 7-factor engine recalculates corridor scores immediately with a transparent change audit note!</p>
@@ -193,6 +192,68 @@
         </a>
       </div>
     </div>
+
+    <!-- Interactive Demo: Try the Safety Score Formula -->
+    <section id="sc-score-widget" class="sc-widget-card" aria-label="Interactive safety score calculator demo">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+        <div>
+          <span class="hub-tag" style="color: var(--accent-cyan); border-color: rgba(34,211,238,0.35); margin-bottom: 0.5rem; display: inline-block;">Interactive demo — does not affect real data</span>
+          <h2 style="font-size: 1.65rem; font-weight: 800;">Try the 7-Factor Safety Score</h2>
+          <p style="color: var(--text-secondary); font-size: 0.92rem;">Slide lighting, crowd, road condition, or nearby help points to see how SafeCity computes route safety with the same weights shown on <a href="about.html" style="color: var(--accent-cyan);">about.html</a>.</p>
+        </div>
+      </div>
+      <div class="sc-widget-grid">
+        <div>
+          <div class="sc-slider-row">
+            <div class="sc-slider-head"><span><i class="fa-solid fa-lightbulb" style="color:#F59E0B;"></i> Lighting Quality (20%)</span><strong id="sc-wv-light">78</strong></div>
+            <input id="sc-w-light" class="sc-range" type="range" min="10" max="100" value="78" aria-label="Lighting quality">
+          </div>
+          <div class="sc-slider-row">
+            <div class="sc-slider-head"><span><i class="fa-solid fa-users" style="color:#22D3EE;"></i> Crowd Presence (15%)</span><strong id="sc-wv-crowd">65</strong></div>
+            <input id="sc-w-crowd" class="sc-range" type="range" min="10" max="100" value="65" aria-label="Crowd presence">
+          </div>
+          <div class="sc-slider-row">
+            <div class="sc-slider-head"><span><i class="fa-solid fa-road" style="color:#14B8A6;"></i> Road Condition (10%)</span><strong id="sc-wv-road">72</strong></div>
+            <input id="sc-w-road" class="sc-range" type="range" min="10" max="100" value="72" aria-label="Road condition">
+          </div>
+          <div class="sc-slider-row" style="margin-bottom: 0;">
+            <div class="sc-slider-head"><span><i class="fa-solid fa-hospital" style="color:#10B981;"></i> Nearby Help Points (15%)</span><strong id="sc-wv-help">84</strong></div>
+            <input id="sc-w-help" class="sc-range" type="range" min="10" max="100" value="84" aria-label="Nearby help points">
+          </div>
+          <div style="margin-top: 0.9rem; font-size: 0.78rem; color: var(--text-muted);">
+            Other weights held at demo defaults: Incident History 25% (72), Time of Day 10% (65), Citizen Reports 5% (70).
+          </div>
+        </div>
+        <div class="sc-ring-box">
+          <div class="sc-ring-wrap">
+            <svg class="sc-ring-svg" viewBox="0 0 170 170" aria-hidden="true">
+              <circle cx="85" cy="85" r="72" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="14"></circle>
+              <circle id="sc-w-arc" cx="85" cy="85" r="72" fill="none" stroke="#10B981" stroke-width="14" stroke-linecap="round" style="transition: stroke-dashoffset 0.25s ease, stroke 0.25s ease;"></circle>
+            </svg>
+            <div class="sc-ring-center">
+              <span id="sc-w-score" class="sc-ring-num">73.8</span>
+              <span class="sc-ring-label">Demo Score</span>
+            </div>
+          </div>
+          <div id="sc-w-label" style="margin-top: 0.85rem; font-weight: 700; color: #F1F5F9;">Moderate Caution</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Calm Red Emergency Strip -->
+    <section class="sc-emergency-strip" aria-label="Emergency helpline numbers">
+      <div>
+        <div style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #FCA5A5; margin-bottom: 0.25rem;">Need help right now?</div>
+        <h3 style="font-size: 1.35rem; font-weight: 800; color: #fff;">One-Tap Emergency Helplines</h3>
+      </div>
+      <div class="sc-emergency-calls">
+        <a href="tel:112" class="sc-call-pill"><i class="fa-solid fa-phone"></i> 112</a>
+        <a href="tel:100" class="sc-call-pill"><i class="fa-solid fa-shield"></i> 100</a>
+        <a href="tel:1091" class="sc-call-pill"><i class="fa-solid fa-person-dress"></i> 1091</a>
+        <a href="tel:108" class="sc-call-pill"><i class="fa-solid fa-truck-medical"></i> 108</a>
+        <a href="sos.html" class="btn btn-danger btn-sm"><i class="fa-solid fa-bell"></i> Open SOS</a>
+      </div>
+    </section>
 
     <!-- Map Preview -->
     <div class="card" style="margin-bottom: 3.5rem;">
@@ -492,7 +553,7 @@
     </div>
 
     <div class="footer-bottom">
-      <div>&copy; 2026 SafeCity AI Platform. Built with PHP 8, MySQL & Leaflet.js. Open Source Civic Tech.</div>
+      <div>&copy; 2026 SafeCity AI Platform. Built with PHP 8, MySQL &amp; Leaflet.js. &bull; <strong>Made at IIT Patna</strong></div>
       <div>
         <a href="about.html" style="color: var(--text-muted); text-decoration: none; margin-right: 1rem;">Safety Disclaimer</a>
         <a href="about.html#privacy" style="color: var(--text-muted); text-decoration: none;">Privacy Policy</a>
@@ -507,6 +568,7 @@
   <script src="js/app.js"></script>
   <script src="js/map.js"></script>
   <script type="module" src="js/hero3d.js"></script>
+  <script type="module" src="js/fx/fx-core.js"></script>
 
   <script>
     function handleHeroTrack() {
