@@ -293,7 +293,7 @@ function initAiAssist() {
       const explanationText = document.getElementById('ai-explanation');
 
       if (engineBadge) {
-        engineBadge.textContent = data.is_ai_model ? 'Live Vision AI Model' : 'Rule-Based Civic Heuristics';
+        engineBadge.textContent = data.is_ai_model ? '✨ Gemini AI' : 'Rule engine (offline)';
         engineBadge.className = data.is_ai_model ? 'badge badge-progress' : 'badge badge-medium';
       }
       if (suggestedCat) suggestedCat.textContent = SafeCity.getCategoryLabel(data.suggested_category);
@@ -361,6 +361,10 @@ function initFormSubmit() {
 
     try {
       const res = await API.post('php/save_complaint.php', formData);
+      if (res && res.duplicate && res.data && res.data.existing_code) {
+        showDuplicatePrompt(res.data, formData, form, submitBtn);
+        return;
+      }
       const data = res.data;
 
       // Render success screen with tracking link (single source of truth already updated in API.js)
@@ -407,10 +411,55 @@ function initFormSubmit() {
       SafeCity.showToast(`Complaint ${data.complaint_code} filed successfully!`, 'success');
 
     } catch (err) {
+      if (err && err.data && err.data.existing_code) {
+        showDuplicatePrompt(err.data, formData, form, submitBtn);
+        return;
+      }
       SafeCity.showToast(err.message || 'Submission failed. Please verify the form fields.', 'error');
       submitBtn.disabled = false;
       submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Complaint';
     }
   });
+}
+
+function showDuplicatePrompt(dup, formData, form, submitBtn) {
+  let box = document.getElementById('sc-dup-prompt');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'sc-dup-prompt';
+    box.style.cssText = 'margin-top:1rem;padding:1rem 1.2rem;border-radius:14px;background:rgba(233,162,59,0.16);border:1px solid rgba(233,162,59,0.5);color:#FDE68A;font-size:0.9rem;';
+    form.parentNode.insertBefore(box, form.nextSibling);
+  }
+  box.innerHTML = `
+    <div style="font-weight:700;margin-bottom:0.4rem;">This looks already reported: <span style="font-family:var(--font-mono);color:#fff;">${SafeCity.escape(dup.existing_code)}</span> (${SafeCity.escape(dup.existing_status)}). Add your support instead?</div>
+    <div style="font-size:0.82rem;color:var(--cream);margin-bottom:0.75rem;">${SafeCity.escape(dup.existing_title || '')} &bull; Current supporters: ${Number(dup.supporters_count || 0)}</div>
+    <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+      <button type="button" id="btn-dup-support" class="btn btn-primary btn-sm">Support this complaint (+1)</button>
+      <button type="button" id="btn-dup-force" class="btn btn-outline btn-sm">Submit anyway</button>
+    </div>`;
+  submitBtn.disabled = false;
+  submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Complaint';
+
+  document.getElementById('btn-dup-support').onclick = async () => {
+    try {
+      const sr = await API.post('php/support_complaint.php', { complaint_code: dup.existing_code });
+      SafeCity.showToast(sr.message || 'Support added!', 'success');
+      box.remove();
+      window.location.href = `track.html?code=${encodeURIComponent(dup.existing_code)}`;
+    } catch (e) {
+      SafeCity.showToast(e.message || 'Please log in to support a complaint.', 'error');
+    }
+  };
+  document.getElementById('btn-dup-force').onclick = () => {
+    box.remove();
+    let fi = form.querySelector('input[name="force_submit"]');
+    if (!fi) {
+      fi = document.createElement('input');
+      fi.type = 'hidden'; fi.name = 'force_submit';
+      form.appendChild(fi);
+    }
+    fi.value = '1';
+    form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+  };
 }
 

@@ -21,14 +21,16 @@ try {
 
     if (!empty($code)) {
         $stmt = $db->prepare('
-            SELECT c.id, c.complaint_code, c.category, c.title, c.description,
+            SELECT c.id, c.complaint_code, c.user_id, c.category, c.title, c.description,
                    c.latitude, c.longitude, c.address, c.severity, c.priority_score,
                    c.priority_level, c.photo_path, c.status, c.department,
                    c.repair_evidence_photo, c.repair_notes, c.recalculated_at,
+                   c.supporters_count, c.citizen_verified, c.reporter_email,
                    c.created_at, c.updated_at,
-                   rs.segment_name, rs.route_name
+                   rs.segment_name, rs.route_name, u.email as owner_email
             FROM complaints c
             LEFT JOIN route_segments rs ON c.associated_segment_id = rs.id
+            LEFT JOIN users u ON c.user_id = u.id
             WHERE UPPER(c.complaint_code) = UPPER(?)
         ');
         $stmt->execute([$code]);
@@ -76,6 +78,10 @@ try {
         ];
     }, $history);
 
+    $curUser = getCurrentUser();
+    $ownerEmail = strtolower(trim($complaint['owner_email'] ?? $complaint['reporter_email'] ?? ''));
+    $isReporter = $curUser && (((int)$complaint['user_id'] === (int)$curUser['id']) || ($ownerEmail && $ownerEmail === strtolower(trim($curUser['email']))));
+
     jsonResponse([
         'complaint_code' => $complaint['complaint_code'],
         'category'       => $complaint['category'],
@@ -92,6 +98,9 @@ try {
         'photo_path'     => $complaint['photo_path'],
         'status'         => $complaint['status'],
         'department'     => $complaint['department'],
+        'supporters_count' => (int)($complaint['supporters_count'] ?? 0),
+        'citizen_verified' => !empty($complaint['citizen_verified']),
+        'is_reporter'      => (bool)$isReporter,
         'associated_route' => $complaint['segment_name'] ? "{$complaint['route_name']} ({$complaint['segment_name']})" : null,
         'repair_evidence_photo' => $complaint['repair_evidence_photo'],
         'repair_notes'   => $complaint['repair_notes'],

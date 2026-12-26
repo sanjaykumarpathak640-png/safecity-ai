@@ -16,10 +16,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $currentUser = requireAuth();
 
 $journeyId = filter_var($_POST['journey_id'] ?? null, FILTER_VALIDATE_INT);
-$status    = cleanInput($_POST['status'] ?? 'completed');
+$status    = cleanInput($_POST['status'] ?? '');
+$lastLat   = filter_var($_POST['last_lat'] ?? null, FILTER_VALIDATE_FLOAT);
+$lastLng   = filter_var($_POST['last_lng'] ?? null, FILTER_VALIDATE_FLOAT);
 
-if (!$journeyId || !in_array($status, ['completed', 'cancelled', 'active'], true)) {
-    jsonError('Valid journey ID and status (completed/cancelled) are required.', 422);
+if (!$journeyId) {
+    jsonError('Valid journey ID is required.', 422);
+}
+if ($status !== '' && !in_array($status, ['completed', 'cancelled', 'active'], true)) {
+    jsonError('Invalid status value.', 422);
 }
 
 try {
@@ -34,18 +39,27 @@ try {
         jsonError('Journey record not found or access denied.', 404);
     }
 
-    $endedAt = ($status === 'completed' || $status === 'cancelled') ? date('Y-m-d H:i:s') : null;
+    $now = date('Y-m-d H:i:s');
+    // GPS ping only (keeps journey active)
+    if ($lastLat !== false && $lastLat !== null && $lastLng !== false && $lastLng !== null && ($status === '' || $status === 'active')) {
+        $db->prepare('UPDATE journeys SET last_lat = ?, last_lng = ?, last_update = ? WHERE id = ?')
+           ->execute([$lastLat, $lastLng, $now, $journeyId]);
+        jsonResponse(['journey_id' => $journeyId, 'last_lat' => $lastLat, 'last_lng' => $lastLng, 'last_update' => $now], 200, 'Location updated.');
+    }
+
+    $finalStatus = $status ?: 'completed';
+    $endedAt = ($finalStatus === 'completed' || $finalStatus === 'cancelled') ? $now : null;
 
     $stmt = $db->prepare('UPDATE journeys SET status = ?, ended_at = ? WHERE id = ?');
-    $stmt->execute([$status, $endedAt, $journeyId]);
+    $stmt->execute([$finalStatus, $endedAt, $journeyId]);
 
-    logAudit($currentUser['id'], 'UPDATE_JOURNEY', 'journeys', $journeyId, "Journey status changed to $status");
+    logAudit($currentUser['id'], 'UPDATE_JOURNEY', 'journeys', $journeyId, "Journey status changed to $finalStatus");
 
     jsonResponse([
         'journey_id' => $journeyId,
-        'status'     => $status,
+        'status'     => $finalStatus,
         'ended_at'   => $endedAt
-    ], 200, "Journey marked as $status. Travel safe!");
+    ], 200, "Journey marked as $finalStatus. Travel safe!");
 
 } catch (Exception $e) {
     error_log("Update journey error: " . $e->getMessage());

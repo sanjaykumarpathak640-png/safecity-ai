@@ -52,8 +52,10 @@ try {
         jsonError('Complaint record not found.', 404);
     }
 
-    // Department-wise enforcement: officers can only update their own department's complaints (admins can update all)
-    if ($officer['role'] === 'officer' && !empty($officer['department']) && $complaint['department'] !== $officer['department']) {
+    $isDemo = defined('DEMO_MODE') ? (bool)DEMO_MODE : true;
+    $isDemoOfficerAll = $isDemo && strtolower($officer['email'] ?? '') === 'officer@safecity.org' && !empty($_POST['demo_all_departments']);
+    // Department-wise enforcement: real officers can only update their own department's complaints (admins & demo-all can update all)
+    if ($officer['role'] === 'officer' && !$isDemoOfficerAll && !empty($officer['department']) && $complaint['department'] !== $officer['department']) {
         jsonError("Access denied: You can only update complaints in your own department ({$officer['department']}). This complaint belongs to {$complaint['department']}.", 403);
     }
 

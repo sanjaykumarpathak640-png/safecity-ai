@@ -127,7 +127,16 @@ function renderComplaintTracking(c) {
             </span>
             ${SafeCity.getStatusBadge(c.status)}
             ${SafeCity.getPriorityBadge(c.priority_level)}
+            ${c.citizen_verified ? '<span class="badge badge-fixed"><i class="fa-solid fa-badge-check"></i> Citizen verified</span>' : ''}
+            ${c.supporters_count ? `<span class="badge badge-medium"><i class="fa-solid fa-users"></i> ${Number(c.supporters_count)} supporters</span>` : ''}
           </div>
+          ${(c.status === 'fixed' && c.is_reporter && !c.citizen_verified) ? `
+            <div style="margin-top:0.75rem;padding:0.75rem 1rem;border-radius:12px;background:rgba(52,195,143,0.12);border:1px solid rgba(52,195,143,0.4);display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+              <span style="font-size:0.85rem;font-weight:600;">As the original reporter, is this actually fixed?</span>
+              <button type="button" class="btn btn-sm btn-primary" onclick="confirmComplaintFix('${SafeCity.escape(c.complaint_code)}', true)">✅ Yes, it is fixed</button>
+              <button type="button" class="btn btn-sm btn-danger" onclick="confirmComplaintFix('${SafeCity.escape(c.complaint_code)}', false)">❌ Still not fixed</button>
+            </div>
+          ` : ''}
           <h2 style="font-size: 1.25rem; font-weight: 700; margin-top: 0.25rem;">${SafeCity.escape(c.title)}</h2>
           <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
             <i class="fa-solid fa-location-dot"></i> ${SafeCity.escape(c.location.address || 'Geocoded Location')} &bull;
@@ -231,5 +240,18 @@ function renderComplaintTracking(c) {
         .openPopup();
     }
   }, 100);
+}
+
+async function confirmComplaintFix(code, confirmed) {
+  try {
+    const res = await API.post('php/confirm_fix.php', { complaint_code: code, confirmed });
+    SafeCity.showToast(res.message || 'Updated!', 'success');
+    const inp = document.getElementById('track-input');
+    if (inp) inp.value = code;
+    if (typeof performLookup === 'function') performLookup(code);
+    else location.reload();
+  } catch (e) {
+    SafeCity.showToast(e.message || 'Could not update confirmation.', 'error');
+  }
 }
 

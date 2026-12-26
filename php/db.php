@@ -34,6 +34,7 @@ function getDB(): PDO {
             $pdoInstance->exec("SET time_zone = '+05:30'");
             ensureFootfallColumn($pdoInstance, 'mysql');
             ensureOfficerSecuritySchema($pdoInstance, 'mysql');
+            ensureFeatureColumns($pdoInstance, 'mysql');
             return $pdoInstance;
         } catch (PDOException $e) {
             if ($driver === 'mysql') {
@@ -63,6 +64,7 @@ function getDB(): PDO {
         }
         ensureFootfallColumn($pdoInstance, 'sqlite');
         ensureOfficerSecuritySchema($pdoInstance, 'sqlite');
+        ensureFeatureColumns($pdoInstance, 'sqlite');
 
         return $pdoInstance;
     } catch (PDOException $e) {
@@ -146,6 +148,41 @@ function ensureOfficerSecuritySchema(PDO $pdo, string $driver): void {
         }
     } catch (Exception $e) {
         error_log('Officer security migration notice: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Safe idempotent migrations: supporters, citizen verification, and live journey GPS columns
+ */
+function ensureFeatureColumns(PDO $pdo, string $driver): void {
+    $hasCol = function(string $table, string $col) use ($pdo, $driver): bool {
+        try {
+            if ($driver === 'sqlite') {
+                foreach ($pdo->query("PRAGMA table_info($table)")->fetchAll() as $c) {
+                    if (($c['name'] ?? '') === $col) return true;
+                }
+                return false;
+            }
+            return (bool)$pdo->query("SHOW COLUMNS FROM `$table` LIKE '$col'")->fetch();
+        } catch (Exception $e) { return true; }
+    };
+    $addCol = function(string $table, string $col, string $sqliteDef, string $mysqlDef) use ($pdo, $driver, $hasCol): void {
+        if (!$hasCol($table, $col)) {
+            $pdo->exec($driver === 'sqlite'
+                ? "ALTER TABLE $table ADD COLUMN $col $sqliteDef"
+                : "ALTER TABLE `$table` ADD COLUMN `$col` $mysqlDef");
+        }
+    };
+    try {
+        $addCol('complaints', 'supporters_count', 'INTEGER NOT NULL DEFAULT 0', 'INT NOT NULL DEFAULT 0');
+        $addCol('complaints', 'supporters_json', 'TEXT DEFAULT NULL', 'TEXT DEFAULT NULL');
+        $addCol('complaints', 'citizen_verified', 'INTEGER NOT NULL DEFAULT 0', 'TINYINT(1) NOT NULL DEFAULT 0');
+        $addCol('complaints', 'reporter_email', 'TEXT DEFAULT NULL', 'VARCHAR(150) DEFAULT NULL');
+        $addCol('journeys', 'last_lat', 'REAL DEFAULT NULL', 'DECIMAL(10, 7) DEFAULT NULL');
+        $addCol('journeys', 'last_lng', 'REAL DEFAULT NULL', 'DECIMAL(10, 7) DEFAULT NULL');
+        $addCol('journeys', 'last_update', 'DATETIME DEFAULT NULL', 'DATETIME DEFAULT NULL');
+    } catch (Exception $e) {
+        error_log('Feature columns migration notice: ' . $e->getMessage());
     }
 }
 

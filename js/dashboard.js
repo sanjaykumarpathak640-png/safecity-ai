@@ -219,8 +219,25 @@ async function initOfficerDashboard() {
   if (!Auth.requireAuth('officer')) return;
 
   const demoBanner = document.getElementById('officer-demo-banner');
+  const deptSelect = document.getElementById('officer-dept-select');
+  const deptInfo = document.getElementById('officer-dept-info');
   if (demoBanner && Auth.demoMode && Auth.user.role === 'officer') {
     demoBanner.style.display = 'flex';
+  }
+  if (deptSelect) {
+    if (Auth.user.role === 'admin') {
+      deptSelect.value = 'all';
+    } else if (Auth.demoMode) {
+      deptSelect.value = 'own';
+      deptSelect.addEventListener('change', () => {
+        if (deptInfo) {
+          deptInfo.textContent = deptSelect.value === 'all'
+            ? 'Showing: All departments (demo mode).'
+            : `Showing: ${Auth.user.department || 'Electrical & Public Lighting'}. Pothole/garbage complaints belong to other departments.`;
+        }
+        loadOfficerComplaints();
+      });
+    }
   }
   const deptLabel = document.getElementById('officer-dept-label');
   if (deptLabel) {
@@ -320,6 +337,10 @@ async function loadOfficerComplaints() {
 
   try {
     const params = { limit: 100, officer_scope: 1 };
+    const deptSelect = document.getElementById('officer-dept-select');
+    if (deptSelect && deptSelect.value === 'all' && (Auth.demoMode || Auth.user?.role === 'admin')) {
+      params.department = 'all';
+    }
     if (statusFilter) params.status = statusFilter;
     if (catFilter) params.category = catFilter;
     if (sevFilter) params.severity = sevFilter;
@@ -375,7 +396,10 @@ async function loadOfficerComplaints() {
               Level ${c.severity}
             </span>
           </td>
-          <td>${SafeCity.getPriorityBadge(c.priority_level)}</td>
+          <td>
+            ${SafeCity.getPriorityBadge(c.priority_level)}
+            ${c.supporters_count ? `<div style="font-size:0.7rem;color:var(--amber);font-family:var(--font-mono);margin-top:0.2rem;"><i class="fa-solid fa-users"></i> ${Number(c.supporters_count)}</div>` : ''}
+          </td>
           <td>${SafeCity.getStatusBadge(c.status)}</td>
           <td style="font-size: 0.8rem; color: var(--text-muted);">${safeEscape(c.reporter_name || 'Citizen')}</td>
           <td>
@@ -506,6 +530,10 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.innerHTML = '<span class="spinner" style="width:14px; height:14px;"></span> Updating & Recalculating...';
 
       const formData = new FormData(updateForm);
+    const deptSel = document.getElementById('officer-dept-select');
+    if (deptSel && deptSel.value === 'all' && Auth.demoMode) {
+      formData.append('demo_all_departments', '1');
+    }
 
       try {
         const res = await API.post('php/update_status.php', formData);

@@ -3,7 +3,41 @@
  */
 
 let journeyInterval = null;
+let journeyWatchId = null;
+let lastPingAt = 0;
 let currentJourney = null;
+let sharedMap = null;
+let sharedMarker = null;
+let sharedPollId = null;
+
+function stopJourneyGps() {
+  if (journeyWatchId !== null && navigator.geolocation) {
+    navigator.geolocation.clearWatch(journeyWatchId);
+    journeyWatchId = null;
+  }
+}
+
+function startJourneyGps(journeyId) {
+  if (!navigator.geolocation || !journeyId) return;
+  stopJourneyGps();
+  journeyWatchId = navigator.geolocation.watchPosition(
+    async (pos) => {
+      const now = Date.now();
+      if (now - lastPingAt < 20000) return; // send latest position every ~20 s
+      lastPingAt = now;
+      try {
+        const fd = new FormData();
+        fd.append('journey_id', journeyId);
+        fd.append('status', 'active');
+        fd.append('last_lat', pos.coords.latitude.toFixed(6));
+        fd.append('last_lng', pos.coords.longitude.toFixed(6));
+        await API.post('php/update_journey.php', fd);
+      } catch (e) {}
+    },
+    () => {},
+    { enableHighAccuracy: true, maximumAge: 15000, timeout: 10000 }
+  );
+}
 
 // Initialize Active Journey View
 async function initJourneyMonitor() {
@@ -63,8 +97,9 @@ async function initJourneyMonitor() {
       shareInput.parentNode?.insertAdjacentElement('afterend', note);
     }
 
-    // Start timer
+    // Start timer + live GPS watcher (~20 s ping interval)
     startJourneyTimer(new Date());
+    startJourneyGps(currentJourney.journey_id);
 
     SafeCity.showToast('Safe Journey active. Share link generated for your trusted contacts.', 'success');
 
@@ -96,6 +131,7 @@ async function initJourneyMonitor() {
       formData.append('journey_id', currentJourney.journey_id);
 
       try {
+        stopJourneyGps();
         await API.post('php/revoke_journey_share.php', formData);
         document.getElementById('share-link-input').value = '[Link Revoked by User]';
         revokeBtn.disabled = true;
@@ -120,6 +156,7 @@ async function initJourneyMonitor() {
       formData.append('status', 'completed');
 
       try {
+        stopJourneyGps();
         await API.post('php/update_journey.php', formData);
         clearInterval(journeyInterval);
         sessionStorage.removeItem('pending_journey');
@@ -231,6 +268,13 @@ async function initSharedJourneyView() {
             </div>
           </div>
 
+          <div id="shared-live-map-wrap" style="margin:1rem 0;">
+            <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.35rem;font-family:var(--font-mono);" id="shared-last-updated">
+              ${j.last_update ? 'Last updated: ' + SafeCity.formatDate(j.last_update) : 'Waiting for traveller GPS check-in...'}
+            </div>
+            <div id="shared-journey-map" style="width:100%;height:220px;border-radius:12px;border:1px solid var(--border-color);overflow:hidden;"></div>
+          </div>
+
           <div class="demo-disclaimer-box" style="margin-top: 1rem;">
             <i class="fa-solid fa-shield-halved" style="font-size: 1.25rem; flex-shrink: 0;"></i>
             <div>
@@ -241,6 +285,32 @@ async function initSharedJourneyView() {
           </div>
         </div>
       `;
+
+      // Initialize small Leaflet live map if Leaflet is loaded
+      if (window.L && document.getElementById('shared-journey-map')) {
+        const lat = (j.last_lat !== null && j.last_lat !== undefined) ? Number(j.last_lat) : 25.609;
+        const lng = (j.last_lng !== null && j.last_lng !== undefined) ? Number(j.last_lng) : 85.1376;
+        if (!sharedMap) {
+          sharedMap = L.map('shared-journey-map').setView([lat, lng], 14);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OSM' }).addTo(sharedMap);
+        }
+        if (j.last_lat !== null && j.last_lng !== null) {
+          if (sharedMarker) sharedMarker.setLatLng([lat, lng]);
+          else sharedMarker = L.marker([lat, lng]).addTo(sharedMap).bindPopup(`${SafeCity.escape(j.traveler_name || 'Traveler')}'s last check-in`);
+          sharedMap.setView([lat, lng], 14);
+        }
+      }
+
+      // Auto-refresh shared journey every 20 s while active
+      if (!sharedPollId && j.status === 'active') {
+        sharedPollId = setInterval(() => {
+          if (document.hidden) return;
+          initSharedJourneyView();
+        }, 20000);
+      } else if (sharedPollId && j.status !== 'active') {
+        clearInterval(sharedPollId);
+        sharedPollId = null;
+      }
     }
 
   } catch (err) {

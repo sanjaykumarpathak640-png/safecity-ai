@@ -84,6 +84,34 @@ if (!empty($_FILES['photo']) && $_FILES['photo']['error'] !== UPLOAD_ERR_NO_FILE
 try {
     $db = getDB();
 
+    // 50 m duplicate active complaint check (same category, not fixed/rejected) unless force_submit=1
+    if (empty($_POST['force_submit'])) {
+        $dupStmt = $db->prepare("SELECT complaint_code, title, status, latitude, longitude, supporters_count FROM complaints WHERE category = ? AND status NOT IN ('fixed', 'rejected')");
+        $dupStmt->execute([$category]);
+        foreach ($dupStmt->fetchAll() as $row) {
+            $dLat = deg2rad((float)$row['latitude'] - $latitude);
+            $dLng = deg2rad((float)$row['longitude'] - $longitude);
+            $a = sin($dLat / 2) ** 2 + cos(deg2rad($latitude)) * cos(deg2rad((float)$row['latitude'])) * sin($dLng / 2) ** 2;
+            $distM = 6371000 * 2 * atan2(sqrt($a), sqrt(1 - $a));
+            if ($distM <= 50) {
+                http_response_code(409);
+                echo json_encode([
+                    'success' => false,
+                    'duplicate' => true,
+                    'message' => "This looks already reported: {$row['complaint_code']} ({$row['status']}). Add your support instead?",
+                    'data' => [
+                        'existing_code' => $row['complaint_code'],
+                        'existing_title' => $row['title'],
+                        'existing_status' => $row['status'],
+                        'distance_m' => round($distM),
+                        'supporters_count' => (int)($row['supporters_count'] ?? 0)
+                    ]
+                ]);
+                exit;
+            }
+        }
+    }
+
     // Auto-detect closest route segment within ~1km to link for safety score recalculation
     $associatedSegmentId = null;
     $segStmt = $db->query('SELECT id, start_lat, start_lng, end_lat, end_lng FROM route_segments');

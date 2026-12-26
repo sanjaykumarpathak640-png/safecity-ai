@@ -23,6 +23,8 @@ try {
     $where = ['1=1'];
     $params = [];
 
+    $deptParam = cleanInput($_GET['department'] ?? '');
+    $isDemo = defined('DEMO_MODE') ? (bool)DEMO_MODE : true;
     if ($userOnly) {
         if (!$currentUser) {
             jsonResponse([
@@ -36,9 +38,14 @@ try {
         $where[] = 'c.user_id = ?';
         $params[] = $currentUser['id'];
     } elseif (!empty($_GET['officer_scope']) && $currentUser && $currentUser['role'] === 'officer' && !empty($currentUser['department'])) {
-        // Department-wise access: officers see only their own department's complaints (admins see all)
+        // Demo officer in DEMO_MODE can explicitly view 'all' departments via switcher
+        if (!($isDemo && $deptParam === 'all')) {
+            $where[] = 'c.department = ?';
+            $params[] = ($isDemo && $deptParam !== '') ? $deptParam : $currentUser['department'];
+        }
+    } elseif ($deptParam !== '' && $deptParam !== 'all') {
         $where[] = 'c.department = ?';
-        $params[] = $currentUser['department'];
+        $params[] = $deptParam;
     }
 
     if (!empty($status)) {
@@ -129,6 +136,8 @@ try {
             'associated_segment' => $comp['segment_name'] ? "{$comp['route_name']}: {$comp['segment_name']}" : null,
             'repair_evidence_photo' => $comp['repair_evidence_photo'],
             'repair_notes'   => $comp['repair_notes'],
+            'supporters_count' => (int)($comp['supporters_count'] ?? 0),
+            'citizen_verified' => !empty($comp['citizen_verified']),
             'history'        => $isOfficerOrOwner ? ($historyByComplaint[(int)$comp['id']] ?? []) : [],
             'created_at'     => $comp['created_at'],
             'updated_at'     => $comp['updated_at']

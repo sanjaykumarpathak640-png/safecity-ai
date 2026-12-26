@@ -10,6 +10,7 @@ const API = {
   DATA_VERSION: '2026-12-26-patna-v4',
   DEMO_MODE: true, // Mirrors php/config.php DEMO_MODE. Set false to hide demo buttons & enforce official domains.
   ALLOWED_OFFICER_DOMAINS: ['pmc.bihar.gov.in', 'bihar.gov.in'],
+  AI_PROXY_URL: '', // Optional Netlify/Vercel proxy URL (e.g. '/api/ai-assist'); key NEVER goes in frontend!
   csrfToken: 'safecity_static_csrf_token',
 
   // Local time stamp "YYYY-MM-DD HH:mm:ss" (delegates to SafeCity.nowStamp when loaded)
@@ -1036,7 +1037,13 @@ const API = {
           list = list.filter(c => (c.reporter_email || '').trim().toLowerCase() === meEmail);
         }
       } else if (urlParams.get('officer_scope') === '1' && currentUser && currentUser.role === 'officer' && currentUser.department) {
-        list = list.filter(c => c.department === currentUser.department);
+        const deptParam = urlParams.get('department') || '';
+        if (!(this.DEMO_MODE && deptParam === 'all')) {
+          const targetDept = (this.DEMO_MODE && deptParam) ? deptParam : currentUser.department;
+          list = list.filter(c => c.department === targetDept);
+        }
+      } else if (urlParams.get('department') && urlParams.get('department') !== 'all') {
+        list = list.filter(c => c.department === urlParams.get('department'));
       }
       if (status) list = list.filter(c => c.status === status);
       if (category) list = list.filter(c => c.category === category);
@@ -1082,6 +1089,9 @@ const API = {
         return { success: false, status: 404, message: 'No complaint found with this tracking code.' };
       }
 
+      const curUser = this.getStored('current_user', null);
+      const isReporter = !!(curUser && curUser.email && (c.reporter_email || '').toLowerCase() === curUser.email.toLowerCase());
+
       return {
         success: true,
         data: {
@@ -1096,6 +1106,9 @@ const API = {
           photo_path: c.photo_path || this.categoryDemoPhoto(c.category),
           status: c.status,
           department: c.department || this.categoryDepartment(c.category),
+          supporters_count: Number(c.supporters_count || 0),
+          citizen_verified: !!c.citizen_verified,
+          is_reporter: isReporter,
           associated_route: c.segment_name ? `${c.route_name} (${c.segment_name})` : (c.route_name || null),
           repair_evidence_photo: c.repair_evidence_photo || null,
           repair_notes: c.repair_notes || null,
@@ -1109,11 +1122,36 @@ const API = {
       };
     }
 
-    // 10. Save Complaint (resizes photo + stores in single store + matches category fallback photo)
+    // 10. Save Complaint (50 m duplicate check + photo resize + single store)
     if (cleanEp === 'save_complaint.php') {
       const b = await this.parseRequestBody(options.body);
       const list = this.getComplaintsStore();
       const category = b.category || 'pothole';
+      const latCheck = parseFloat(b.latitude) || 25.5941;
+      const lngCheck = parseFloat(b.longitude) || 85.1376;
+
+      if (!b.force_submit || b.force_submit === '0') {
+        const dup = list.find(item => {
+          if (item.category !== category || item.status === 'fixed' || item.status === 'rejected') return false;
+          const R = 6371000, dLat = (item.latitude - latCheck) * Math.PI / 180, dLng = (item.longitude - lngCheck) * Math.PI / 180;
+          const a = Math.sin(dLat / 2) ** 2 + Math.cos(latCheck * Math.PI / 180) * Math.cos(item.latitude * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+          return (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))) <= 50;
+        });
+        if (dup) {
+          return {
+            success: false,
+            status: 409,
+            duplicate: true,
+            message: `This looks already reported: ${dup.complaint_code} (${dup.status}). Add your support instead?`,
+            data: {
+              existing_code: dup.complaint_code,
+              existing_title: dup.title,
+              existing_status: dup.status,
+              supporters_count: Number(dup.supporters_count || 0)
+            }
+          };
+        }
+      }
       const severity = Math.max(1, Math.min(5, parseInt(b.severity, 10) || 3));
       const priority = this.computePriority(severity, category);
 
@@ -1227,7 +1265,8 @@ const API = {
       }
 
       const currentUser = this.getStored('current_user', null);
-      if (currentUser && currentUser.role === 'officer' && currentUser.department && c.department !== currentUser.department) {
+      const isDemoOfficerAll = this.DEMO_MODE && currentUser && (currentUser.email || '').toLowerCase() === 'officer@safecity.org' && (b.demo_all_departments === '1' || b.demo_all_departments === true);
+      if (currentUser && currentUser.role === 'officer' && !isDemoOfficerAll && currentUser.department && c.department !== currentUser.department) {
         return { success: false, status: 403, message: `Access denied: You can only update complaints in your own department (${currentUser.department}). This complaint belongs to ${c.department}.` };
       }
 
@@ -1543,8 +1582,11 @@ const API = {
           ended_at: j.ended_at || null,
           elapsed_minutes: elapsedMinutes,
           expires_at: j.expires_at,
+          last_lat: j.last_lat !== undefined ? j.last_lat : null,
+          last_lng: j.last_lng !== undefined ? j.last_lng : null,
+          last_update: j.last_update || null,
           is_demo_mode: true,
-          disclaimer: 'This interface shows journey status milestones. Continuous GPS tracking is not performed without manual check-in.'
+          disclaimer: 'Demo mode: live sharing across devices works with the PHP backend.'
         }
       };
     }
@@ -1552,11 +1594,19 @@ const API = {
     if (cleanEp === 'update_journey.php') {
       const b = await this.parseRequestBody(options.body);
       const jid = parseInt(b.journey_id, 10);
-      const status = String(b.status || 'completed');
       const journeys = this.getStored('journeys', []);
       const idx = journeys.findIndex(item => Number(item.id) === jid);
       if (idx === -1) return { success: false, message: 'Journey record not found.' };
-      const endedAt = (status === 'completed' || status === 'cancelled') ? this.localNowStamp() : null;
+      const now = this.localNowStamp();
+      if (b.last_lat !== undefined && b.last_lng !== undefined && (!b.status || b.status === 'active')) {
+        journeys[idx].last_lat = parseFloat(b.last_lat);
+        journeys[idx].last_lng = parseFloat(b.last_lng);
+        journeys[idx].last_update = now;
+        this.setStored('journeys', journeys);
+        return { success: true, message: 'Location updated.', data: { journey_id: jid, last_lat: journeys[idx].last_lat, last_lng: journeys[idx].last_lng, last_update: now } };
+      }
+      const status = String(b.status || 'completed');
+      const endedAt = (status === 'completed' || status === 'cancelled') ? now : null;
       journeys[idx].status = status;
       journeys[idx].ended_at = endedAt;
       this.setStored('journeys', journeys);
@@ -1565,6 +1615,55 @@ const API = {
         message: `Journey marked as ${status}. Travel safe!`,
         data: { journey_id: jid, status, ended_at: endedAt }
       };
+    }
+
+    // 13c. Support Existing Duplicate Complaint (max 1 per user email)
+    if (cleanEp === 'support_complaint.php') {
+      const b = await this.parseRequestBody(options.body);
+      const curUser = this.getStored('current_user', null);
+      if (!curUser || !curUser.email) return { success: false, status: 401, message: 'Please log in to support a complaint.' };
+      const code = String(b.complaint_code || '').trim().toUpperCase();
+      const list = this.getComplaintsStore();
+      const c = list.find(item => (item.complaint_code || '').toUpperCase() === code);
+      if (!c) return { success: false, status: 404, message: 'Complaint not found.' };
+      if (!Array.isArray(c.supporters)) c.supporters = [];
+      const em = curUser.email.toLowerCase();
+      if (c.supporters.includes(em)) return { success: false, status: 409, message: 'You have already supported this complaint.' };
+      c.supporters.push(em);
+      c.supporters_count = Number(c.supporters_count || 0) + 1;
+      c.priority_score = Math.min(100, Number(c.priority_score || 50) + 1);
+      this.setStored('complaints', list);
+      return { success: true, message: `Added your support to ${c.complaint_code} (${c.supporters_count} supporters).`, data: { complaint_code: c.complaint_code, supporters_count: c.supporters_count, priority_score: c.priority_score } };
+    }
+
+    // 13d. Citizen Confirmation of Fix (only original reporter matched by email)
+    if (cleanEp === 'confirm_fix.php') {
+      const b = await this.parseRequestBody(options.body);
+      const curUser = this.getStored('current_user', null);
+      if (!curUser || !curUser.email) return { success: false, status: 401, message: 'Please log in to confirm a fix.' };
+      const code = String(b.complaint_code || '').trim().toUpperCase();
+      const confirmed = b.confirmed === true || b.confirmed === 'true' || b.confirmed === '1';
+      const list = this.getComplaintsStore();
+      const c = list.find(item => (item.complaint_code || '').toUpperCase() === code);
+      if (!c) return { success: false, status: 404, message: 'Complaint not found.' };
+      if ((c.reporter_email || '').toLowerCase() !== curUser.email.toLowerCase()) {
+        return { success: false, status: 403, message: 'Only the original reporter can confirm or reopen this fix.' };
+      }
+      const now = this.localNowStamp();
+      if (!Array.isArray(c.timeline)) c.timeline = [];
+      if (confirmed) {
+        c.citizen_verified = true;
+        c.updated_at = now;
+        c.timeline.push({ from_status: 'fixed', to_status: 'fixed', note: 'Fix confirmed by original reporter (Citizen verified).', updated_by: curUser.name, timestamp: now });
+        this.setStored('complaints', list);
+        return { success: true, message: 'Thank you! Marked as Citizen verified.', data: { status: 'fixed', citizen_verified: true } };
+      }
+      c.status = 'in_progress';
+      c.citizen_verified = false;
+      c.updated_at = now;
+      c.timeline.push({ from_status: 'fixed', to_status: 'in_progress', note: 'Reopened by citizen — issue still not fixed.', updated_by: curUser.name, timestamp: now });
+      this.setStored('complaints', list);
+      return { success: true, message: 'Complaint reopened to In Progress and route penalty restored.', data: { status: 'in_progress', citizen_verified: false } };
     }
 
     if (cleanEp === 'revoke_journey_share.php') {
@@ -1601,9 +1700,30 @@ const API = {
       };
     }
 
-    // 15. AI Assist (Rule-based heuristic in static mode)
+    // 15. AI Assist (calls optional serverless AI_PROXY_URL if set; else offline rule engine)
     if (cleanEp === 'ai_assist.php') {
       const b = await this.parseRequestBody(options.body);
+      if (this.AI_PROXY_URL) {
+        try {
+          const payload = { description: String(b.description || '') };
+          if (b.photo instanceof File && b.photo.size <= 3 * 1024 * 1024) {
+            const dataUrl = await this.resizeImageToDataUrl(b.photo, 800, 0.72);
+            const m = dataUrl.match(/^data:(image\/[^;]+);base64,(.+)$/);
+            if (m) { payload.mime_type = m[1]; payload.photo_base64 = m[2]; }
+          }
+          const pr = await fetch(this.AI_PROXY_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (pr.ok) {
+            const pj = await pr.json();
+            if (pj && pj.success && pj.data) return pj;
+          }
+        } catch (proxyErr) {
+          console.warn('AI proxy fallback to rule engine:', proxyErr);
+        }
+      }
       const text = String(b.description || '').toLowerCase();
       let category = 'other';
       let severity = 3;

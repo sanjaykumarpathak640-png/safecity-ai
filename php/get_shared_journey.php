@@ -23,6 +23,7 @@ try {
                j.selected_route, j.route_safety_score, j.status,
                j.share_token_expires_at, j.is_share_revoked,
                j.started_at, j.ended_at,
+               j.last_lat, j.last_lng, j.last_update,
                u.name as traveler_first_name
         FROM journeys j
         JOIN users u ON j.user_id = u.id
@@ -64,7 +65,10 @@ try {
         'ended_at'             => $journey['ended_at'],
         'elapsed_minutes'      => $elapsedMinutes,
         'expires_at'           => $journey['share_token_expires_at'],
-        'tracking_mode'        => 'journey_status_checkin',
+        'last_lat'             => $journey['last_lat'] !== null ? (float)$journey['last_lat'] : null,
+        'last_lng'             => $journey['last_lng'] !== null ? (float)$journey['last_lng'] : null,
+        'last_update'          => $journey['last_update'] ?? null,
+        'tracking_mode'        => 'live_journey_checkin',
         'disclaimer'           => 'This interface provides verified journey status milestones. It does not perform continuous GPS surveillance or stream live telemetry without explicit manual traveler check-in.'
     ], 200, 'Journey status verified.');
 

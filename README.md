@@ -108,6 +108,16 @@ For local evaluation, hackathon judging, and academic defense:
 
 ---
 
+## Gemini AI Proxy Setup (Netlify / Vercel)
+
+Never put `GEMINI_API_KEY` inside frontend JavaScript files.
+
+- **PHP Backend:** Copy `php/config.example.php` to `php/config.php` and set `GEMINI_API_KEY` (or set the `GEMINI_API_KEY` environment variable). `php/ai_assist.php` calls `gemini-1.5-flash` with an 8 s timeout and falls back cleanly to the offline rule engine.
+- **Vercel Static Mode:** Deploy the repo with `api/ai-assist.js`, add `GEMINI_API_KEY` under **Project Settings → Environment Variables**, and set `API.AI_PROXY_URL = '/api/ai-assist'` in `js/api.js`.
+- **Netlify Static Mode:** Deploy with `netlify/functions/ai-assist.js`, add `GEMINI_API_KEY` under **Site Settings → Environment Variables**, and set `API.AI_PROXY_URL = '/.netlify/functions/ai-assist'` in `js/api.js`.
+
+---
+
 ## 5. Transparent 7-Factor Safety Engine
 
 The prototype uses a documented, explainable rule-based scoring engine. Every corridor is evaluated on a normalized scale from **0 to 100**:
