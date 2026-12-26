@@ -543,3 +543,195 @@ table tbody tr:hover { background: rgba(224, 176, 112, 0.08) !important; }
   .sc-desk-obj-stage, .sc-desk-wood, .sc-desk-lamp { animation: none !important; transition: none !important; }
 }
 :focus-visible { outline: 2px solid var(--amber) !important; outline-offset: 2px; }
+
+/* ==========================================================================
+   Restored Feature Styles (Walnut Desk palette, zero backdrop-filter/jank)
+   ========================================================================== */
+#sc-scroll-progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 2.5px;
+  z-index: 1500; pointer-events: none;
+  background: linear-gradient(90deg, var(--amber), var(--safe));
+  transform-origin: left center; transform: scaleX(0);
+}
+.sc-word { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.05em; }
+.sc-word > span {
+  display: inline-block; opacity: 0; transform: translateY(95%);
+  animation: scWordUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--wd, 0ms);
+}
+@keyframes scWordUp { to { opacity: 1; transform: translateY(0); } }
+
+/* Toast progress drain bar */
+.toast { position: relative; overflow: hidden; }
+.sc-toast-bar {
+  position: absolute; left: 0; bottom: 0; height: 2.5px; width: 100%;
+  background: linear-gradient(90deg, var(--amber), var(--safe));
+  transform-origin: left center; animation: scToastDrain 4s linear forwards;
+  pointer-events: none;
+}
+@keyframes scToastDrain { to { transform: scaleX(0); } }
+
+/* Home: Repair-to-Route Loop */
+.sc-loop-rail {
+  position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem; margin-bottom: 1.75rem;
+}
+.sc-loop-track {
+  position: absolute; top: 28px; left: 8%; right: 8%; height: 3px;
+  background: rgba(255, 240, 220, 0.12); border-radius: 999px;
+  pointer-events: none; z-index: 0; overflow: hidden;
+}
+.sc-loop-fill {
+  height: 100%; width: 100%; transform-origin: left center; transform: scaleX(0.18);
+  background: linear-gradient(90deg, var(--danger), var(--caution), var(--safe));
+  transition: transform 0.2s ease-out;
+}
+.sc-loop-step {
+  background: rgba(20, 14, 10, 0.88); border: 1px solid var(--pill-border);
+  border-radius: 16px; padding: 1.35rem; z-index: 1;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+.sc-loop-step.is-lit { border-color: rgba(52, 195, 143, 0.5); transform: translateY(-2px); }
+@media (max-width: 780px) { .sc-loop-rail { grid-template-columns: 1fr; } .sc-loop-track { display: none; } }
+
+/* Home: Interactive Score Widget (fixed 180px ring desktop / 150px mobile) */
+.sc-widget-card {
+  margin-bottom: 3.5rem; padding: 2.1rem 1.9rem; border-radius: 20px;
+  background: rgba(20, 14, 10, 0.90); border: 1px solid rgba(224, 176, 112, 0.35);
+}
+.sc-widget-grid {
+  display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 2rem; align-items: center;
+}
+.sc-slider-row { margin-bottom: 1.15rem; }
+.sc-slider-head {
+  display: flex; justify-content: space-between; font-size: 0.9rem;
+  margin-bottom: 0.4rem; color: var(--cream);
+}
+.sc-slider-head strong { font-family: var(--font-mono); color: var(--amber); }
+.sc-range {
+  width: 100%; appearance: none; -webkit-appearance: none; height: 7px;
+  border-radius: 999px; background: rgba(255, 240, 220, 0.14); outline: none; cursor: pointer;
+}
+.sc-range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--cream); border: 2px solid var(--desk-bg);
+  cursor: pointer;
+}
+.sc-range::-moz-range-thumb {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--cream); border: 2px solid var(--desk-bg); cursor: pointer;
+}
+.sc-ring-box {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 1.5rem; border-radius: 18px;
+  background: rgba(26, 18, 13, 0.85); border: 1px solid var(--pill-border);
+}
+.sc-ring-wrap { position: relative; width: 180px; height: 180px; flex-shrink: 0; }
+.sc-ring-svg { width: 100%; height: 100%; display: block; transform: rotate(-90deg); }
+.sc-ring-center {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; pointer-events: none;
+}
+.sc-ring-num { font-family: var(--font-display); font-size: 2.7rem; font-weight: 600; line-height: 1; color: var(--caution); }
+.sc-ring-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; }
+@media (max-width: 768px) {
+  .sc-widget-grid { grid-template-columns: 1fr; }
+  .sc-ring-wrap { width: 150px; height: 150px; }
+  .sc-ring-num { font-size: 2.25rem; }
+}
+
+/* Home: Calm Red Emergency Strip */
+.sc-emergency-strip {
+  margin-bottom: 3.5rem; padding: 1.65rem 1.85rem; border-radius: 18px;
+  background: rgba(68, 22, 22, 0.58); border: 1px solid rgba(229, 72, 77, 0.45);
+  display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap;
+}
+.sc-emergency-calls { display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; }
+.sc-call-pill {
+  display: inline-flex; align-items: center; gap: 0.45rem; min-height: 44px;
+  padding: 0.55rem 1.05rem; border-radius: 999px;
+  background: rgba(229, 72, 77, 0.2); border: 1px solid rgba(229, 72, 77, 0.5);
+  color: #FECACA; text-decoration: none; font-weight: 700;
+  font-family: var(--font-mono); font-size: 0.88rem;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+.sc-call-pill:hover { background: rgba(229, 72, 77, 0.35); transform: translateY(-1px); color: #fff; }
+
+/* Report Page: 3-step visual progress + photo scan line */
+.sc-report-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem; margin-bottom: 1.5rem; }
+.sc-rstep {
+  display: flex; align-items: center; gap: 0.55rem; padding: 0.65rem 0.9rem;
+  border-radius: 12px; background: rgba(20, 14, 10, 0.82); border: 1px solid var(--pill-border);
+  font-size: 0.82rem; color: var(--text-muted);
+}
+.sc-rstep .num {
+  width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 240, 220, 0.12);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-weight: 700; font-size: 0.75rem; flex-shrink: 0;
+}
+.sc-rstep.is-active { color: var(--cream); border-color: var(--amber); background: var(--pill-active-bg); }
+.sc-rstep.is-active .num { background: var(--amber); color: var(--desk-bg); }
+.sc-rstep.is-done { color: #A7F3D0; border-color: rgba(52, 195, 143, 0.45); }
+.sc-rstep.is-done .num { background: var(--safe); color: #052016; }
+@media (max-width: 640px) { .sc-report-steps { grid-template-columns: 1fr; } }
+.file-preview-container { position: relative; overflow: hidden; }
+.sc-scan-line {
+  position: absolute; left: 0; right: 0; top: 0; height: 3px; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--amber), var(--safe), transparent);
+}
+.file-preview-container.is-scanning .sc-scan-line { opacity: 1; animation: scScanMove 1.3s ease-in-out 2; }
+@keyframes scScanMove { 0% { transform: translateY(0); } 50% { transform: translateY(180px); } 100% { transform: translateY(0); } }
+
+/* Track Page: Before / After repair comparison slider */
+.sc-ba-slider {
+  position: relative; width: 100%; max-width: 560px; height: 280px;
+  border-radius: 14px; overflow: hidden; border: 1px solid var(--amber-line);
+  margin: 1rem 0; background: #120C08; user-select: none;
+}
+.sc-ba-slider img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.sc-ba-after-wrap { position: absolute; inset: 0; width: 50%; overflow: hidden; border-right: 2px solid var(--safe); }
+.sc-ba-handle { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; z-index: 4; }
+.sc-ba-tag {
+  position: absolute; top: 10px; padding: 0.25rem 0.6rem; border-radius: 999px;
+  font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+  background: rgba(20, 14, 10, 0.88); z-index: 3; pointer-events: none;
+}
+.sc-ba-tag.before { left: 10px; color: #FCA5A5; border: 1px solid rgba(229, 72, 77, 0.5); }
+.sc-ba-tag.after { right: 10px; color: #A7F3D0; border: 1px solid rgba(52, 195, 143, 0.5); }
+
+/* SOS Screen-Edge Red Overlay (opacity-only, zero box-shadow animation!) */
+#sc-sos-edge {
+  position: fixed; inset: 0; z-index: 1100; pointer-events: none; opacity: 0;
+  border: 6px solid rgba(229, 72, 77, 0.65);
+  box-shadow: inset 0 0 80px rgba(229, 72, 77, 0.42);
+  transition: opacity 0.3s ease;
+}
+body.sos-countdown-active #sc-sos-edge { opacity: 0.9; animation: scEdgeOpacity 1s ease-in-out infinite alternate; }
+@keyframes scEdgeOpacity { from { opacity: 0.45; } to { opacity: 0.95; } }
+
+/* About Page: Formula Weighted Bar Chart */
+.sc-formula-bars { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 1.25rem; }
+.sc-fbar-row { display: grid; grid-template-columns: 150px 1fr 48px; gap: 0.75rem; align-items: center; font-size: 0.85rem; }
+@media (max-width: 520px) { .sc-fbar-row { grid-template-columns: 118px 1fr 40px; font-size: 0.8rem; } }
+.sc-fbar-track { height: 10px; border-radius: 999px; background: rgba(255, 240, 220, 0.12); overflow: hidden; }
+.sc-fbar-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--fcol, var(--amber)); transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Login / Signup Split Layout */
+.sc-auth-split {
+  display: grid; grid-template-columns: 1fr 1.05fr; gap: 2.25rem;
+  align-items: center; width: 100%; max-width: 980px; margin: 0 auto;
+}
+.sc-auth-visual {
+  position: relative; min-height: 360px; border-radius: 20px;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 1.5rem;
+}
+@media (max-width: 860px) {
+  .sc-auth-split { grid-template-columns: 1fr; max-width: 500px; }
+  .sc-auth-visual { min-height: auto; padding: 0.5rem 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-word > span { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .sc-scan-line, #sc-sos-edge { animation: none !important; }
+  .sc-loop-fill, .sc-fbar-fill { transition: none !important; }
+}
