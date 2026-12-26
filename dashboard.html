@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Citizen Dashboard — SafeCity AI</title>
+  <title data-i18n="dash.page_title">Citizen Dashboard — SafeCity AI</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
   <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.min.css?v=20261226g">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226h">
 </head>
 <body>
 
@@ -60,15 +60,15 @@
   <main class="main-content">
     <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
       <div>
-        <h1 class="page-title"><i class="fa-solid fa-gauge-high" style="color: var(--accent-cyan);"></i> Citizen Safety Dashboard</h1>
-        <p class="page-subtitle">Track your reported civic complaints and monitored journey safety status</p>
+        <h1 class="page-title"><i class="fa-solid fa-gauge-high" style="color: var(--accent-cyan);"></i> <span data-i18n="dash.title">Citizen Safety Dashboard</span></h1>
+        <p class="page-subtitle" data-i18n="dash.subtitle">Track your reported civic complaints and monitored journey safety status</p>
       </div>
       <div style="display: flex; gap: 0.75rem;">
         <a href="report.html" class="btn btn-primary">
-          <i class="fa-solid fa-plus"></i> Report City Problem
+          <i class="fa-solid fa-plus"></i> <span data-i18n="dash.btn_report">Report City Problem</span>
         </a>
         <a href="route.html" class="btn btn-secondary">
-          <i class="fa-solid fa-route" style="color: var(--accent-cyan);"></i> SafeRoute
+          <i class="fa-solid fa-route" style="color: var(--accent-cyan);"></i> <span data-i18n="nav.saferoute">SafeRoute</span>
         </a>
       </div>
     </div>
@@ -79,28 +79,28 @@
         <div class="stat-icon cyan"><i class="fa-solid fa-folder-open"></i></div>
         <div>
           <div class="stat-value" id="stat-user-total">0</div>
-          <div class="stat-label">My Total Reports</div>
+          <div class="stat-label" data-i18n="dash.stat_total">My Total Reports</div>
         </div>
       </div>
       <div class="stat-card">
         <div class="stat-icon yellow"><i class="fa-solid fa-clock"></i></div>
         <div>
           <div class="stat-value" id="stat-user-pending">0</div>
-          <div class="stat-label">Pending Verification</div>
+          <div class="stat-label" data-i18n="dash.stat_pending">Pending Verification</div>
         </div>
       </div>
       <div class="stat-card">
         <div class="stat-icon cyan"><i class="fa-solid fa-screwdriver-wrench"></i></div>
         <div>
           <div class="stat-value" id="stat-user-progress">0</div>
-          <div class="stat-label">In Progress</div>
+          <div class="stat-label" data-i18n="dash.stat_progress">In Progress</div>
         </div>
       </div>
       <div class="stat-card">
         <div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
         <div>
           <div class="stat-value" id="stat-user-fixed">0</div>
-          <div class="stat-label">Fixed & Verified</div>
+          <div class="stat-label" data-i18n="dash.stat_fixed">Fixed & Verified</div>
         </div>
       </div>
     </div>
@@ -109,50 +109,50 @@
     <div class="card" style="margin-bottom: 2.5rem;">
       <div class="card-header" style="flex-wrap: wrap; gap: 0.75rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-          <h3 class="card-title" style="margin: 0;"><i class="fa-solid fa-list-check" style="color: var(--accent-cyan);"></i> Civic Complaints Feed</h3>
+          <h3 class="card-title" style="margin: 0;"><i class="fa-solid fa-list-check" style="color: var(--accent-cyan);"></i> <span data-i18n="dash.feed_title">Civic Complaints Feed</span></h3>
           <div style="display: inline-flex; background: var(--bg-surface); padding: 3px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); gap: 4px;">
             <button type="button" id="tab-btn-my" class="btn btn-sm btn-primary" style="padding: 0.25rem 0.75rem; font-size: 0.8rem;">
-              <i class="fa-solid fa-user-check"></i> My Reports (<span id="badge-my-count">0</span>)
+              <i class="fa-solid fa-user-check"></i> <span data-i18n="dash.tab_my">My Reports</span> (<span id="badge-my-count">0</span>)
             </button>
             <button type="button" id="tab-btn-all" class="btn btn-sm btn-secondary" style="padding: 0.25rem 0.75rem; font-size: 0.8rem;">
-              <i class="fa-solid fa-city"></i> All City Reports (<span id="badge-all-count">0</span>)
+              <i class="fa-solid fa-city"></i> <span data-i18n="dash.tab_all">All City Reports</span> (<span id="badge-all-count">0</span>)
             </button>
           </div>
         </div>
         <div style="display: flex; gap: 0.5rem;">
           <button type="button" id="btn-refresh-dashboard" class="btn btn-sm btn-outline" title="Refresh Live Data">
-            <i class="fa-solid fa-rotate"></i> Refresh
+            <i class="fa-solid fa-rotate"></i> <span data-i18n="common.refresh">Refresh</span>
           </button>
-          <a href="report.html" class="btn btn-sm btn-primary">+ File New Complaint</a>
+          <a href="report.html" class="btn btn-sm btn-primary" data-i18n="dash.btn_new">+ File New Complaint</a>
         </div>
       </div>
 
       <div id="guest-notice-banner" style="display: none; padding: 0.75rem 1.25rem; background: rgba(6, 182, 212, 0.08); border-bottom: 1px solid var(--border-color); font-size: 0.825rem; color: var(--text-secondary); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
         <div>
           <i class="fa-solid fa-circle-info" style="color: var(--accent-cyan);"></i>
-          <strong>Citizen Live Feed:</strong> Tracking complaints submitted from this browser & active city municipal channels.
+          <span data-i18n="dash.guest_note">Citizen Live Feed: Tracking complaints submitted from this browser & active city municipal channels.</span>
         </div>
-        <a href="login.html?redirect=dashboard.html" style="color: var(--accent-cyan); font-weight: 600; text-decoration: underline;">Sign In for Registered Profile &rarr;</a>
+        <a href="login.html?redirect=dashboard.html" data-i18n="dash.guest_signin" style="color: var(--accent-cyan); font-weight: 600; text-decoration: underline;">Sign In for Registered Profile &rarr;</a>
       </div>
 
       <div style="overflow-x: auto;">
         <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
           <thead>
             <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.775rem; text-transform: uppercase;">
-              <th style="padding: 0.75rem 1rem;">ID</th>
-              <th style="padding: 0.75rem 1rem;">Category</th>
-              <th style="padding: 0.75rem 1rem;">Title & Location</th>
-              <th style="padding: 0.75rem 1rem;">Priority</th>
-              <th style="padding: 0.75rem 1rem;">Status</th>
-              <th style="padding: 0.75rem 1rem;">Date</th>
-              <th style="padding: 0.75rem 1rem;">Action</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="dash.th_id">ID</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="dash.th_cat">Category</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="dash.th_title">Title & Location</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="dash.th_prio">Priority</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="dash.th_status">Status</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="dash.th_date">Date</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="dash.th_act">Action</th>
             </tr>
           </thead>
           <tbody id="citizen-complaints-tbody">
             <tr>
               <td colspan="7" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
                 <span class="spinner" style="width: 20px; height: 20px; margin-bottom: 0.5rem;"></span>
-                <div>Loading your civic records...</div>
+                <div data-i18n="dash.loading">Loading your civic records...</div>
               </td>
             </tr>
           </tbody>
@@ -161,11 +161,11 @@
 
       <div id="citizen-empty-state" class="empty-state" style="display: none;">
         <div class="empty-icon"><i class="fa-solid fa-clipboard-list"></i></div>
-        <h4 style="font-size: 1.15rem; margin-bottom: 0.25rem;">No Civic Issues Reported Yet</h4>
-        <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+        <h4 data-i18n="dash.empty_t" style="font-size: 1.15rem; margin-bottom: 0.25rem;">No Civic Issues Reported Yet</h4>
+        <p data-i18n="dash.empty_d" style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1.25rem;">
           Spot a broken streetlight, pothole, or open drain? Help your community by reporting it today.
         </p>
-        <a href="report.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Submit First Report</a>
+        <a href="report.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> <span data-i18n="dash.empty_b">Submit First Report</span></a>
       </div>
     </div>
   </main>
@@ -178,51 +178,51 @@
           <div class="brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
           <span>SafeCity <span style="color: var(--accent-cyan);">AI</span></span>
         </div>
-        <p style="font-size: 0.85rem; line-height: 1.6;">
+        <p data-i18n="footer.cdash_desc" style="font-size: 0.85rem; line-height: 1.6;">
           Citizen dashboard for real-time civic tracking and route safety awareness.
         </p>
       </div>
       <div class="footer-col">
-        <h4>Navigation</h4>
+        <h4 data-i18n="footer.nav_heading">Navigation</h4>
         <ul class="footer-links">
-          <li><a href="report.html" class="footer-link">Report Problem</a></li>
-          <li><a href="route.html" class="footer-link">SafeRoute</a></li>
-          <li><a href="track.html" class="footer-link">Track Complaint</a></li>
+          <li><a href="report.html" class="footer-link" data-i18n="footer.l_report">Report Problem</a></li>
+          <li><a href="route.html" class="footer-link" data-i18n="nav.saferoute">SafeRoute</a></li>
+          <li><a href="track.html" class="footer-link" data-i18n="footer.l_track">Track Complaint</a></li>
         </ul>
       </div>
       <div class="footer-col">
-        <h4>Community</h4>
+        <h4 data-i18n="footer.comm_heading">Community</h4>
         <ul class="footer-links">
-          <li><a href="rate.html" class="footer-link">Rate Roads</a></li>
-          <li><a href="places.html" class="footer-link">Safe Places</a></li>
-          <li><a href="sos.html" class="footer-link">Emergency SOS</a></li>
+          <li><a href="rate.html" class="footer-link" data-i18n="footer.l_rate">Rate Roads</a></li>
+          <li><a href="places.html" class="footer-link" data-i18n="nav.places">Safe Places</a></li>
+          <li><a href="sos.html" class="footer-link" data-i18n="footer.l_sos">Emergency SOS</a></li>
         </ul>
       </div>
       <div class="footer-col">
-        <h4>Emergency Helpline</h4>
+        <h4 data-i18n="footer.em_single">Emergency Helpline</h4>
         <div style="background: var(--bg-surface); padding: 0.75rem; border-radius: var(--radius-md); font-size: 0.85rem;">
-          National Helpline: <strong style="color: var(--accent-cyan);">112</strong>
+          <span data-i18n="footer.national_helpline">National Helpline:</span> <strong style="color: var(--accent-cyan);">112</strong>
         </div>
       </div>
     </div>
     <div class="footer-bottom">
-      <div>&copy; 2026 SafeCity AI. Verified Civic Intelligence.</div>
-      <div><a href="about.html" style="color: var(--text-muted);">Disclaimer</a></div>
+      <div data-i18n="footer.cdash">&copy; 2026 SafeCity AI. Verified Civic Intelligence.</div>
+      <div><a href="about.html" data-i18n="common.disclaimer_short" style="color: var(--text-muted);">Disclaimer</a></div>
     </div>
   </footer>
 
-  <script src="js/api.js?v=20261226g" defer></script>
-  <script src="js/auth.js?v=20261226g" defer></script>
-  <script src="js/app.js?v=20261226g" defer></script>
-  <script src="js/dashboard.js?v=20261226g" defer></script>
+  <script src="js/api.js?v=20261226h" defer></script>
+  <script src="js/auth.js?v=20261226h" defer></script>
+  <script src="js/app.js?v=20261226h" defer></script>
+  <script src="js/dashboard.js?v=20261226h" defer></script>
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       initCitizenDashboard();
     });
   </script>
-  <script src="js/desk3d.js?v=20261226g" defer></script>
-  <script src="js/i18n.js?v=20261226g" defer></script>
+  <script src="js/desk3d.js?v=20261226h" defer></script>
+  <script src="js/i18n.js?v=20261226h" defer></script>
 </body>
 </html>
 

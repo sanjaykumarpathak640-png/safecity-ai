@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Citizen Registration — SafeCity AI</title>
+  <title data-i18n="signup.page_title">Citizen Registration — SafeCity AI</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
   <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.min.css?v=20261226g">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226h">
 </head>
 <body>
 
@@ -63,12 +63,12 @@
         <div id="sc-auth-id-card" class="sc-id-card-3d">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.1rem;">
             <span style="font-family:var(--font-display);font-size:1.15rem;color:var(--cream);">SafeCity AI</span>
-            <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--amber);border:1px solid var(--amber-line);padding:2px 8px;border-radius:999px;">NEW PASS</span>
+            <span data-i18n="signup.pass_tag" style="font-family:var(--font-mono);font-size:0.65rem;color:var(--amber);border:1px solid var(--amber-line);padding:2px 8px;border-radius:999px;">NEW PASS</span>
           </div>
           <div style="width:44px;height:44px;border-radius:10px;background:rgba(224,176,112,0.16);border:1px solid rgba(224,176,112,0.45);display:flex;align-items:center;justify-content:center;color:var(--amber);margin-bottom:0.85rem;"><i class="fa-solid fa-user-shield"></i></div>
-          <div style="font-family:var(--font-mono);font-size:0.7rem;color:rgba(230,218,203,0.65);letter-spacing:0.1em;">PUBLIC SIGNUP</div>
-          <div id="sc-auth-id-role" style="font-family:var(--font-display);font-size:1.25rem;color:var(--cream);margin-top:0.15rem;">VERIFIED CITIZEN</div>
-          <div style="margin-top:1.1rem;font-family:var(--font-mono);font-size:0.68rem;color:var(--safe);">● PATNA CIVIC NETWORK</div>
+          <div data-i18n="signup.role_lbl" style="font-family:var(--font-mono);font-size:0.7rem;color:rgba(230,218,203,0.65);letter-spacing:0.1em;">PUBLIC SIGNUP</div>
+          <div id="sc-auth-id-role" data-i18n="login.role_cit" style="font-family:var(--font-display);font-size:1.25rem;color:var(--cream);margin-top:0.15rem;">VERIFIED CITIZEN</div>
+          <div data-i18n="login.net_lbl" style="margin-top:1.1rem;font-family:var(--font-mono);font-size:0.68rem;color:var(--safe);">● PATNA CIVIC NETWORK</div>
         </div>
       </div>
     <div class="card" style="width: 100%; max-width: 540px; padding: 2.25rem;">
@@ -76,51 +76,51 @@
         <div style="width: 52px; height: 52px; border-radius: var(--radius-md); background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 1rem; border: 1px solid var(--border-highlight);">
           <i class="fa-solid fa-user-plus"></i>
         </div>
-        <h1 style="font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em;">Create SafeCity Account</h1>
-        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">
+        <h1 data-i18n="signup.title" style="font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em;">Create SafeCity Account</h1>
+        <p data-i18n="signup.subtitle" style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">
           Join the smart civic intelligence network to report issues and navigate safely
         </p>
       </div>
 
       <form id="signup-form">
         <div class="form-group">
-          <label class="form-label" for="signup-name">Full Name *</label>
+          <label class="form-label" for="signup-name" data-i18n="signup.name_lbl">Full Name *</label>
           <input type="text" id="signup-name" class="form-input" placeholder="e.g. Priya Sharma" required minlength="2">
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="signup-email">Email Address *</label>
+          <label class="form-label" for="signup-email" data-i18n="signup.email_lbl">Email Address *</label>
           <input type="email" id="signup-email" class="form-input" placeholder="priya@example.com" required>
         </div>
 
         <div class="grid-2">
           <div class="form-group">
-            <label class="form-label" for="signup-password">Password (min 6 chars) *</label>
+            <label class="form-label" for="signup-password" data-i18n="signup.pass_lbl">Password (min 6 chars) *</label>
             <input type="password" id="signup-password" class="form-input" placeholder="••••••••" required minlength="6">
           </div>
           <div class="form-group">
-            <label class="form-label" for="signup-phone">Phone Number</label>
+            <label class="form-label" for="signup-phone" data-i18n="signup.phone_lbl">Phone Number</label>
             <input type="tel" id="signup-phone" class="form-input" placeholder="+91 98765 43210">
           </div>
         </div>
 
         <div class="form-hint" style="margin-bottom: 1.25rem;">
           <i class="fa-solid fa-shield-halved" style="color: var(--accent-cyan);"></i>
-          New public registrations create a standard <strong>Citizen</strong> account. Authorized officers sign in via the Login page.
+          <span data-i18n="signup.cit_note">New public registrations create a standard Citizen account. Authorized officers sign in via the Login page.</span>
         </div>
 
         <!-- Emergency Contact Section -->
         <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 1.5rem;">
           <div style="font-size: 0.85rem; font-weight: 700; color: var(--accent-cyan-light); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.4rem;">
-            <i class="fa-solid fa-heart-pulse"></i> Designated Emergency Contact (Optional)
+            <i class="fa-solid fa-heart-pulse"></i> <span data-i18n="signup.ec_heading">Designated Emergency Contact (Optional)</span>
           </div>
           <div class="grid-2">
             <div>
-              <label class="form-label" for="signup-ec-name" style="font-size: 0.8rem;">Contact Name</label>
+              <label class="form-label" for="signup-ec-name" data-i18n="signup.ec_name" style="font-size: 0.8rem;">Contact Name</label>
               <input type="text" id="signup-ec-name" class="form-input" placeholder="e.g. Rohit Sharma (Brother)">
             </div>
             <div>
-              <label class="form-label" for="signup-ec-phone" style="font-size: 0.8rem;">Emergency Phone</label>
+              <label class="form-label" for="signup-ec-phone" data-i18n="signup.ec_phone" style="font-size: 0.8rem;">Emergency Phone</label>
               <input type="tel" id="signup-ec-phone" class="form-input" placeholder="+91 98765 11111">
             </div>
           </div>
@@ -129,20 +129,20 @@
         <div id="signup-error" style="display: none; background: var(--color-danger-bg); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; padding: 0.75rem; border-radius: var(--radius-md); font-size: 0.85rem; margin-bottom: 1.25rem;"></div>
 
         <button type="submit" id="btn-signup-submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem;">
-          <i class="fa-solid fa-user-check"></i> Register Account
+          <i class="fa-solid fa-user-check"></i> <span data-i18n="signup.submit_btn">Register Account</span>
         </button>
       </form>
 
       <div style="text-align: center; margin-top: 1.5rem; font-size: 0.875rem; color: var(--text-secondary);">
-        Already registered? <a href="login.html" style="color: var(--accent-cyan-light); font-weight: 600; text-decoration: none;">Sign in here</a>
+        <span data-i18n="signup.has_acct">Already registered?</span> <a href="login.html" data-i18n="signup.login_link" style="color: var(--accent-cyan-light); font-weight: 600; text-decoration: none;">Sign in here</a>
       </div>
     </div>
     </div>
   </main>
 
-  <script src="js/api.js?v=20261226g" defer></script>
-  <script src="js/auth.js?v=20261226g" defer></script>
-  <script src="js/app.js?v=20261226g" defer></script>
+  <script src="js/api.js?v=20261226h" defer></script>
+  <script src="js/auth.js?v=20261226h" defer></script>
+  <script src="js/app.js?v=20261226h" defer></script>
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
@@ -189,8 +189,8 @@
       });
     });
   </script>
-  <script src="js/desk3d.js?v=20261226g" defer></script>
-  <script src="js/i18n.js?v=20261226g" defer></script>
+  <script src="js/desk3d.js?v=20261226h" defer></script>
+  <script src="js/i18n.js?v=20261226h" defer></script>
 </body>
 </html>
 

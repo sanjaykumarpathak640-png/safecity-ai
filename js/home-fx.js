@@ -79,7 +79,9 @@
       if (numEl) numEl.textContent = score.toFixed(1);
 
       const color = score >= 75 ? '#34C38F' : score >= 50 ? '#E9A23B' : '#E5484D';
-      const label = score >= 75 ? 'Safe' : score >= 50 ? 'Moderate Caution' : 'High Risk';
+      const labelKey = score >= 75 ? 'score.safe' : score >= 50 ? 'score.caution' : 'score.risk';
+      const fallbackLabel = score >= 75 ? 'Safe' : score >= 50 ? 'Moderate Caution' : 'High Risk';
+      const label = (window.I18N && window.I18N.t) ? window.I18N.t(labelKey) : fallbackLabel;
 
       if (arc) {
         arc.style.strokeDasharray = CIRC.toFixed(2);
@@ -88,12 +90,14 @@
       }
       if (numEl) numEl.style.color = color;
       if (labelEl) {
+        labelEl.setAttribute('data-i18n', labelKey);
         labelEl.textContent = label;
         labelEl.style.color = color;
       }
     }
 
     [sLight, sCrowd, sRoad, sHelp].forEach((el) => el?.addEventListener('input', recalc));
+    window.addEventListener('safecity:langchange', recalc);
     recalc();
   }
 
@@ -179,10 +183,12 @@
 
         const tagB = document.createElement('span');
         tagB.className = 'sc-ba-tag before';
-        tagB.textContent = 'Before';
+        tagB.setAttribute('data-i18n', 'track.ba_before');
+        tagB.textContent = (window.I18N && window.I18N.t) ? window.I18N.t('track.ba_before') : 'Before';
         const tagA = document.createElement('span');
         tagA.className = 'sc-ba-tag after';
-        tagA.textContent = 'After';
+        tagA.setAttribute('data-i18n', 'track.ba_after');
+        tagA.textContent = (window.I18N && window.I18N.t) ? window.I18N.t('track.ba_after') : 'After';
 
         const range = document.createElement('input');
         range.className = 'sc-ba-handle';

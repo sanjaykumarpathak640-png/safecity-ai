@@ -17,10 +17,31 @@ let sirenGain = null;
 let sirenSweepTimer = null;
 let isSirenPlaying = false;
 
+function tr(k, fb) {
+  return (window.I18N && window.I18N.t) ? window.I18N.t(k) : fb;
+}
+
+function renderGpsStatus() {
+  const locText = document.getElementById('sos-location-text');
+  if (!locText) return;
+  if (coordsSource === 'gps' && userCoords) {
+    locText.innerHTML = `<i class="fa-solid fa-location-dot" style="color: var(--color-safe);"></i> ${tr('sos.gps_locked', 'Live GPS locked:')} <strong>${userCoords.lat.toFixed(5)}, ${userCoords.lng.toFixed(5)}</strong>`;
+  } else if (coordsSource === 'last_known' && userCoords) {
+    locText.innerHTML = `<i class="fa-solid fa-clock-rotate-left" style="color: var(--color-caution);"></i> ${tr('sos.gps_fallback', 'Live GPS unavailable — using last known location:')} <strong>${userCoords.lat.toFixed(5)}, ${userCoords.lng.toFixed(5)}</strong>`;
+  } else if (coordsSource === 'none') {
+    locText.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="color: var(--color-caution);"></i> ${tr('sos.gps_denied', 'Location access not granted. Allow GPS so your alert link includes live coordinates.')}`;
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initSosFlow();
   tryAcquireLocation();
   renderSavedContactsBanner();
+
+  window.addEventListener('safecity:langchange', () => {
+    renderSavedContactsBanner();
+    renderGpsStatus();
+  });
 
   // Always stop audio when leaving or hiding the page
   window.addEventListener('beforeunload', stopSiren);
@@ -142,9 +163,9 @@ function renderSavedContactsBanner() {
   const contacts = getEmergencyContacts();
   if (contacts.length > 0) {
     const listText = contacts.map(c => `${SafeCity.escape(c.name)} (${SafeCity.escape(c.phone)})`).join(', ');
-    box.innerHTML = `<i class="fa-solid fa-user-check" style="color: var(--color-safe);"></i> Saved contacts: <strong>${listText}</strong> &middot; <a href="profile.html" style="color: var(--accent-cyan);">Edit</a>`;
+    box.innerHTML = `<i class="fa-solid fa-user-check" style="color: var(--color-safe);"></i> ${tr('sos.contacts_saved', 'Saved contacts:')} <strong>${listText}</strong> &middot; <a href="profile.html" style="color: var(--accent-cyan);">${tr('sos.contacts_edit', 'Edit')}</a>`;
   } else {
-    box.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="color: var(--color-caution);"></i> No emergency contact saved yet. <a href="profile.html" style="color: var(--accent-cyan); font-weight: 600; text-decoration: underline;">Add contacts on Profile page &rarr;</a>`;
+    box.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="color: var(--color-caution);"></i> ${tr('sos.contacts_none', 'No emergency contact saved yet.')} <a href="profile.html" style="color: var(--accent-cyan); font-weight: 600; text-decoration: underline;">${tr('sos.contacts_add_link', 'Add contacts on Profile page →')}</a>`;
   }
 }
 
@@ -186,23 +207,17 @@ async function tryAcquireLocation() {
 
     userCoords = coords;
     coordsSource = 'gps';
-    if (locText) {
-      locText.innerHTML = `<i class="fa-solid fa-location-dot" style="color: var(--color-safe);"></i> Live GPS locked: <strong>${userCoords.lat.toFixed(5)}, ${userCoords.lng.toFixed(5)}</strong>`;
-    }
+    renderGpsStatus();
   } catch (e) {
     const last = getLastKnownLocation();
     if (last) {
       userCoords = last;
       coordsSource = 'last_known';
-      if (locText) {
-        locText.innerHTML = `<i class="fa-solid fa-clock-rotate-left" style="color: var(--color-caution);"></i> Live GPS unavailable — using last known location: <strong>${last.lat.toFixed(5)}, ${last.lng.toFixed(5)}</strong>`;
-      }
+      renderGpsStatus();
     } else {
       userCoords = null;
       coordsSource = 'none';
-      if (locText) {
-        locText.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="color: var(--color-caution);"></i> Location access not granted. Allow GPS so your alert link includes live coordinates.`;
-      }
+      renderGpsStatus();
     }
   }
 }
@@ -236,7 +251,7 @@ function initSosFlow() {
   document.querySelectorAll('.btn-stop-siren').forEach(btn => {
     btn.addEventListener('click', () => {
       stopSiren();
-      SafeCity.showToast('Siren stopped.', 'info');
+      SafeCity.showToast(tr('sos.toast_siren_stopped', 'Siren stopped.'), 'info');
     });
   });
 }
@@ -282,7 +297,7 @@ function cancelSos() {
   if (completedView) completedView.style.display = 'none';
   if (initialView) initialView.style.display = 'flex';
 
-  SafeCity.showToast('SOS cancelled and siren stopped.', 'info');
+  SafeCity.showToast(tr('sos.toast_cancelled', 'SOS cancelled and siren stopped.'), 'info');
 
   const formData = new FormData();
   formData.append('status', 'cancelled');
@@ -347,7 +362,7 @@ function populateSendAlertPanel() {
         }
       } else if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(message);
-        SafeCity.showToast('Alert message copied to clipboard — paste it anywhere to share!', 'success');
+        SafeCity.showToast(tr('sos.toast_copied', 'Alert message copied to clipboard — paste it anywhere to share!'), 'success');
       }
     };
   }
@@ -388,8 +403,8 @@ async function submitSosAlert() {
     if (alertIdEl) alertIdEl.textContent = `ALERT #${data.alert_id || 1}`;
     if (timeEl) timeEl.textContent = new Date().toLocaleTimeString();
 
-    SafeCity.showToast('Alert ready — tap SMS/WhatsApp to send your live location.', 'warning', 7000);
+    SafeCity.showToast(tr('sos.toast_ready', 'Alert ready — tap SMS/WhatsApp to send your live location.'), 'warning', 7000);
   } catch (err) {
-    SafeCity.showToast('Alert ready — tap SMS/WhatsApp to send your live location.', 'warning', 7000);
+    SafeCity.showToast(tr('sos.toast_ready', 'Alert ready — tap SMS/WhatsApp to send your live location.'), 'warning', 7000);
   }
 }

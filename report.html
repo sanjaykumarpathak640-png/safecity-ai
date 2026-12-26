@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Report a City Problem — SafeCity AI</title>
+  <title data-i18n="report.page_title">Report a City Problem — SafeCity AI</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
   <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.min.css?v=20261226g">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226h">
 </head>
 <body>
 
@@ -61,14 +61,14 @@
   <!-- Report Form Container -->
   <main class="main-content">
     <div class="page-header">
-      <h1 class="page-title"><i class="fa-solid fa-camera-retro" style="color: var(--accent-cyan);"></i> Report a City Problem</h1>
-      <p class="page-subtitle">Submit infrastructure hazards with geotagging and photographic evidence to trigger municipal dispatch</p>
+      <h1 class="page-title"><i class="fa-solid fa-camera-retro" style="color: var(--accent-cyan);"></i> <span data-i18n="report.title">Report a City Problem</span></h1>
+      <p class="page-subtitle" data-i18n="report.subtitle">Submit infrastructure hazards with geotagging and photographic evidence to trigger municipal dispatch</p>
     </div>
 
     <div class="sc-report-steps" aria-label="Reporting progress steps">
-      <div class="sc-rstep is-active"><span class="num">1</span><span>Problem Details</span></div>
-      <div class="sc-rstep"><span class="num">2</span><span>Photo &amp; Place</span></div>
-      <div class="sc-rstep"><span class="num">3</span><span>Severity &amp; Submit</span></div>
+      <div class="sc-rstep is-active"><span class="num">1</span><span data-i18n="report.step1">Problem Details</span></div>
+      <div class="sc-rstep"><span class="num">2</span><span data-i18n="report.step2">Photo &amp; Place</span></div>
+      <div class="sc-rstep"><span class="num">3</span><span data-i18n="report.step3">Severity &amp; Submit</span></div>
     </div>
 
     <div id="report-container">
@@ -77,59 +77,59 @@
         <!-- Left Column: Details & Photo -->
         <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
-            <h3 class="card-title"><i class="fa-solid fa-circle-info"></i> Issue Information</h3>
+            <h3 class="card-title"><i class="fa-solid fa-circle-info"></i> <span data-i18n="report.info_heading">Issue Information</span></h3>
             <button type="button" id="btn-ai-assist" class="btn btn-sm btn-outline">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> AI Assistant
+              <i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="report.ai_btn">AI Assistant</span>
             </button>
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="complaint-category">Civic Category *</label>
+            <label class="form-label" for="complaint-category" data-i18n="report.cat_label">Civic Category *</label>
             <select id="complaint-category" name="category" class="form-select" required>
-              <option value="" disabled selected>Select category...</option>
-              <option value="broken_streetlight">Broken Streetlight (Poor Illumination)</option>
-              <option value="pothole">Pothole or Damaged Road Surface</option>
-              <option value="drainage">Drainage Problem / Open Manhole</option>
-              <option value="waterlogging">Waterlogging / Blocked Stormwater</option>
-              <option value="damaged_footpath">Damaged Footpath / Missing Paver</option>
-              <option value="garbage">Garbage Accumulation on Walkway</option>
-              <option value="other">Other Civic Infrastructure Issue</option>
+              <option value="" disabled selected data-i18n="report.cat_placeholder">Select category...</option>
+              <option value="broken_streetlight" data-i18n="report.opt_light">Broken Streetlight (Poor Illumination)</option>
+              <option value="pothole" data-i18n="report.opt_pothole">Pothole or Damaged Road Surface</option>
+              <option value="drainage" data-i18n="report.opt_drainage">Drainage Problem / Open Manhole</option>
+              <option value="waterlogging" data-i18n="report.opt_water">Waterlogging / Blocked Stormwater</option>
+              <option value="damaged_footpath" data-i18n="report.opt_footpath">Damaged Footpath / Missing Paver</option>
+              <option value="garbage" data-i18n="report.opt_garbage">Garbage Accumulation on Walkway</option>
+              <option value="other" data-i18n="report.opt_other">Other Civic Infrastructure Issue</option>
             </select>
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="complaint-title">Brief Title *</label>
-            <input type="text" id="complaint-title" name="title" class="form-input" placeholder="e.g. Non-functional streetlight causing complete blackout" required minlength="5">
+            <label class="form-label" for="complaint-title" data-i18n="report.title_label">Brief Title *</label>
+            <input type="text" id="complaint-title" name="title" class="form-input" placeholder="e.g. Non-functional streetlight causing complete blackout" data-i18n-placeholder="report.title_ph" required minlength="5">
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="complaint-desc">Detailed Description *</label>
-            <textarea id="complaint-desc" name="description" class="form-textarea" placeholder="Describe the physical hazard, exact location landmarks, and safety impact on commuters..." required minlength="10"></textarea>
+            <label class="form-label" for="complaint-desc" data-i18n="report.desc_label">Detailed Description *</label>
+            <textarea id="complaint-desc" name="description" class="form-textarea" placeholder="Describe the physical hazard, exact location landmarks, and safety impact on commuters..." data-i18n-placeholder="report.desc_ph" required minlength="10"></textarea>
           </div>
 
           <!-- Severity Selector -->
           <div class="form-group">
-            <label class="form-label">Hazard Severity Level (1 = Minor, 5 = Critical) *</label>
+            <label class="form-label" data-i18n="report.sev_label">Hazard Severity Level (1 = Minor, 5 = Critical) *</label>
             <div class="severity-picker">
-              <button type="button" class="severity-btn" data-level="1">1 - Minor</button>
-              <button type="button" class="severity-btn" data-level="2">2 - Low</button>
-              <button type="button" class="severity-btn active" data-level="3">3 - Moderate</button>
-              <button type="button" class="severity-btn" data-level="4">4 - High</button>
-              <button type="button" class="severity-btn" data-level="5">5 - Critical</button>
+              <button type="button" class="severity-btn" data-level="1" data-i18n="report.sev1">1 - Minor</button>
+              <button type="button" class="severity-btn" data-level="2" data-i18n="report.sev2">2 - Low</button>
+              <button type="button" class="severity-btn active" data-level="3" data-i18n="report.sev3">3 - Moderate</button>
+              <button type="button" class="severity-btn" data-level="4" data-i18n="report.sev4">4 - High</button>
+              <button type="button" class="severity-btn" data-level="5" data-i18n="report.sev5">5 - Critical</button>
             </div>
             <input type="hidden" id="complaint-severity" name="severity" value="3">
-            <div id="severity-desc-box" class="form-hint" style="margin-top: 0.5rem; color: var(--accent-cyan-light);">
+            <div id="severity-desc-box" class="form-hint" data-i18n="report.sev_d3" style="margin-top: 0.5rem; color: var(--accent-cyan-light);">
               Level 3: Moderate impediment; affects sidewalk or roadway flow.
             </div>
           </div>
 
           <!-- Photo Upload -->
           <div class="form-group">
-            <label class="form-label">Problem Photograph (JPG, PNG, WebP &bull; Max 5MB)</label>
+            <label class="form-label" data-i18n="report.photo_label">Problem Photograph (JPG, PNG, WebP &bull; Max 5MB)</label>
             <div id="upload-dropzone" class="upload-dropzone">
               <div class="upload-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
-              <div style="font-weight: 600; font-size: 0.95rem;">Drag & drop photo here or click to browse</div>
-              <div class="form-hint">Accepted formats: JPG, PNG, WebP up to 5MB</div>
+              <div data-i18n="report.drop_title" style="font-weight: 600; font-size: 0.95rem;">Drag & drop photo here or click to browse</div>
+              <div class="form-hint" data-i18n="report.drop_hint">Accepted formats: JPG, PNG, WebP up to 5MB</div>
               <input type="file" id="complaint-photo" name="photo" accept="image/jpeg,image/png,image/webp" style="display: none;">
             </div>
 
@@ -138,7 +138,7 @@
               <img loading="lazy" decoding="async" id="preview-image" class="file-preview-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Photo Preview">
               <div style="flex: 1; overflow: hidden;">
                 <div id="preview-name" style="font-size: 0.85rem; font-weight: 600; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;"></div>
-                <div style="font-size: 0.75rem; color: var(--color-safe);"><i class="fa-solid fa-check"></i> Image ready for submission</div>
+                <div style="font-size: 0.75rem; color: var(--color-safe);"><i class="fa-solid fa-check"></i> <span data-i18n="report.photo_ready">Image ready for submission</span></div>
               </div>
               <button type="button" id="btn-remove-photo" class="btn btn-sm btn-secondary" style="color: var(--color-danger);">
                 <i class="fa-solid fa-trash"></i>
@@ -150,20 +150,20 @@
         <!-- Right Column: Geotagging Map -->
         <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
-            <h3 class="card-title"><i class="fa-solid fa-map-pin"></i> Select Issue Location</h3>
+            <h3 class="card-title"><i class="fa-solid fa-map-pin"></i> <span data-i18n="report.loc_heading">Select Issue Location</span></h3>
             <button type="button" id="btn-use-location" class="btn btn-sm btn-secondary">
-              <i class="fa-solid fa-location-crosshairs"></i> Use Current Location
+              <i class="fa-solid fa-location-crosshairs"></i> <span data-i18n="report.use_loc">Use Current Location</span>
             </button>
           </div>
 
-          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
+          <p data-i18n="report.loc_desc" style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
             Search an address or click anywhere on the interactive map to position the hazard marker.
           </p>
 
           <!-- Address Quick Search -->
           <div class="form-group" style="position: relative; margin-bottom: 0.75rem;">
             <div style="position: relative;">
-              <input type="text" id="report-search-loc" class="form-input" placeholder="🔍 Search any street or area name..." autocomplete="off" style="padding-left: 2.2rem;">
+              <input type="text" id="report-search-loc" class="form-input" placeholder="Search any street or area name..." data-i18n-placeholder="report.search_ph" autocomplete="off" style="padding-left: 2.2rem;">
               <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 0.85rem; top: 50%; transform: translateY(-50%); color: var(--accent-cyan); font-size: 0.85rem;"></i>
             </div>
             <div id="report-search-dropdown" class="autocomplete-dropdown" style="display: none;"></div>
@@ -175,25 +175,25 @@
 
           <div class="grid-2" style="margin-bottom: 1rem;">
             <div class="form-group" style="margin: 0;">
-              <label class="form-label" style="font-size: 0.8rem;">Latitude</label>
+              <label class="form-label" data-i18n="report.lat" style="font-size: 0.8rem;">Latitude</label>
               <input type="text" id="complaint-lat" name="latitude" class="form-input" readonly required>
             </div>
             <div class="form-group" style="margin: 0;">
-              <label class="form-label" style="font-size: 0.8rem;">Longitude</label>
+              <label class="form-label" data-i18n="report.lng" style="font-size: 0.8rem;">Longitude</label>
               <input type="text" id="complaint-lng" name="longitude" class="form-input" readonly required>
             </div>
           </div>
 
           <div class="form-group">
             <div style="display: flex; justify-content: space-between; align-items: baseline;">
-              <label class="form-label" for="complaint-address">Resolved Street Landmark / Address</label>
-              <span id="address-resolved-hint" style="font-size: 0.75rem; color: var(--accent-cyan);">Auto-geocoded</span>
+              <label class="form-label" for="complaint-address" data-i18n="report.addr_label">Resolved Street Landmark / Address</label>
+              <span id="address-resolved-hint" data-i18n="report.addr_hint" style="font-size: 0.75rem; color: var(--accent-cyan);">Auto-geocoded</span>
             </div>
-            <input type="text" id="complaint-address" name="address" class="form-input" placeholder="e.g. Bailey Road near Income Tax Golambar, Patna">
+            <input type="text" id="complaint-address" name="address" class="form-input" placeholder="e.g. Bailey Road near Income Tax Golambar, Patna" data-i18n-placeholder="report.addr_ph">
           </div>
 
           <button type="submit" id="btn-submit-complaint" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 1rem;">
-            <i class="fa-solid fa-paper-plane"></i> Submit Complaint
+            <i class="fa-solid fa-paper-plane"></i> <span data-i18n="report.submit_btn">Submit Complaint</span>
           </button>
         </div>
 
@@ -207,25 +207,25 @@
       <div class="card-header">
         <div style="display: flex; align-items: center; gap: 0.5rem;">
           <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--accent-cyan);"></i>
-          <h3 class="card-title">Civic Issue Analysis Review</h3>
+          <h3 class="card-title" data-i18n="report.ai_modal_title">Civic Issue Analysis Review</h3>
         </div>
-        <span id="ai-engine-badge" class="badge badge-medium">Heuristic Engine</span>
+        <span id="ai-engine-badge" class="badge badge-medium" data-i18n="report.ai_engine_offline">Rule engine (offline)</span>
       </div>
 
       <div style="padding: 1.5rem;">
         <div style="background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 1.25rem;">
-          <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Suggested Category</div>
+          <div data-i18n="report.ai_sug_cat" style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Suggested Category</div>
           <div id="ai-suggested-cat" style="font-size: 1.1rem; font-weight: 700; color: var(--accent-cyan); margin: 0.25rem 0;"></div>
           <div id="ai-suggested-sev" style="font-size: 0.85rem; font-weight: 600; color: #f59e0b;"></div>
         </div>
 
         <div style="margin-bottom: 1rem;">
-          <label class="form-label">Suggested Standardized Title</label>
+          <label class="form-label" data-i18n="report.ai_sug_title">Suggested Standardized Title</label>
           <div id="ai-suggested-title" style="padding: 0.6rem 0.85rem; background: var(--bg-surface); border-radius: var(--radius-md); font-weight: 600;"></div>
         </div>
 
         <div style="margin-bottom: 1.25rem;">
-          <label class="form-label">Refined Municipal Description</label>
+          <label class="form-label" data-i18n="report.ai_sug_desc">Refined Municipal Description</label>
           <div id="ai-suggested-desc" style="padding: 0.75rem; background: var(--bg-surface); border-radius: var(--radius-md); font-size: 0.875rem; line-height: 1.6; color: var(--text-secondary);"></div>
         </div>
 
@@ -235,11 +235,11 @@
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
-          <button type="button" onclick="SafeCity.closeModal('ai-assist-modal')" class="btn btn-secondary">
+          <button type="button" onclick="SafeCity.closeModal('ai-assist-modal')" class="btn btn-secondary" data-i18n="report.ai_keep">
             Keep My Original
           </button>
           <button type="button" id="btn-apply-ai" class="btn btn-primary">
-            <i class="fa-solid fa-check"></i> Apply Suggestions
+            <i class="fa-solid fa-check"></i> <span data-i18n="report.ai_apply">Apply Suggestions</span>
           </button>
         </div>
       </div>
@@ -248,14 +248,14 @@
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
-  <script src="js/api.js?v=20261226g" defer></script>
-  <script src="js/auth.js?v=20261226g" defer></script>
-  <script src="js/app.js?v=20261226g" defer></script>
-  <script src="js/map.js?v=20261226g" defer></script>
-  <script src="js/report.js?v=20261226g" defer></script>
-  <script src="js/desk3d.js?v=20261226g" defer></script>
-  <script src="js/home-fx.js?v=20261226g" defer></script>
-  <script src="js/i18n.js?v=20261226g" defer></script>
+  <script src="js/api.js?v=20261226h" defer></script>
+  <script src="js/auth.js?v=20261226h" defer></script>
+  <script src="js/app.js?v=20261226h" defer></script>
+  <script src="js/map.js?v=20261226h" defer></script>
+  <script src="js/report.js?v=20261226h" defer></script>
+  <script src="js/desk3d.js?v=20261226h" defer></script>
+  <script src="js/home-fx.js?v=20261226h" defer></script>
+  <script src="js/i18n.js?v=20261226h" defer></script>
 </body>
 </html>
 

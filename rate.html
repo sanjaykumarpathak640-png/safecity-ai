@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Road & Area Ratings — SafeCity AI</title>
+  <title data-i18n="rate.page_title">Road & Area Ratings — SafeCity AI</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
   <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.min.css?v=20261226g">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226h">
 </head>
 <body>
 
@@ -61,8 +61,8 @@
   <!-- Main Ratings Workspace -->
   <main class="main-content">
     <div class="page-header" style="margin-bottom: 2rem;">
-      <h1 class="page-title"><i class="fa-solid fa-star-half-stroke" style="color: #eab308;"></i> Community Road & Area Ratings</h1>
-      <p class="page-subtitle">Rate street illumination, pavement smoothness, and walking comfort to feed community signals into corridor safety algorithms</p>
+      <h1 class="page-title"><i class="fa-solid fa-star-half-stroke" style="color: #eab308;"></i> <span data-i18n="rate.title">Community Road & Area Ratings</span></h1>
+      <p class="page-subtitle" data-i18n="rate.subtitle">Rate street illumination, pavement smoothness, and walking comfort to feed community signals into corridor safety algorithms</p>
     </div>
 
     <!-- Rating Grid -->
@@ -71,18 +71,18 @@
       <!-- Submission Form -->
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title"><i class="fa-solid fa-pen" style="color: var(--accent-cyan);"></i> Submit Area Rating</h3>
+          <h3 class="card-title"><i class="fa-solid fa-pen" style="color: var(--accent-cyan);"></i> <span data-i18n="rate.form_title">Submit Area Rating</span></h3>
         </div>
 
         <form id="road-rating-form">
           <div class="form-group">
-            <label class="form-label" for="rate-road-name">Road or Corridor Name *</label>
-            <input type="text" id="rate-road-name" name="road_name" class="form-input" placeholder="e.g. Fraser Road / Gandhi Maidan, Patna" required minlength="3">
+            <label class="form-label" for="rate-road-name" data-i18n="rate.road_lbl">Road or Corridor Name *</label>
+            <input type="text" id="rate-road-name" name="road_name" class="form-input" placeholder="e.g. Fraser Road / Gandhi Maidan, Patna" data-i18n-placeholder="rate.road_ph" required minlength="3">
           </div>
 
           <!-- Overall Star Rating -->
           <div class="form-group">
-            <label class="form-label">Overall Safety / Convenience Rating (1-5 Stars) *</label>
+            <label class="form-label" data-i18n="rate.overall_lbl">Overall Safety / Convenience Rating (1-5 Stars) *</label>
             <div class="star-rating-widget" style="display: flex; gap: 0.5rem; font-size: 1.5rem; cursor: pointer; padding: 0.25rem 0;">
               <i class="fa-solid fa-star star-btn" data-value="1" style="color: #eab308;"></i>
               <i class="fa-solid fa-star star-btn" data-value="2" style="color: #eab308;"></i>
@@ -96,7 +96,7 @@
           <div class="grid-3" style="gap: 1rem;">
             <!-- Lighting Star Rating (required, no silent default) -->
             <div class="form-group">
-              <label class="form-label" style="font-size: 0.8rem;">Lighting Quality (1–5) *</label>
+              <label class="form-label" data-i18n="rate.light_lbl" style="font-size: 0.8rem;">Lighting Quality (1–5) *</label>
               <div class="star-rating-widget" style="display: flex; gap: 0.35rem; font-size: 1.15rem; cursor: pointer;">
                 <i class="fa-solid fa-star star-btn" data-value="1" style="color: var(--text-muted);"></i>
                 <i class="fa-solid fa-star star-btn" data-value="2" style="color: var(--text-muted);"></i>
@@ -109,7 +109,7 @@
 
             <!-- Pavement Star Rating (required, no silent default) -->
             <div class="form-group">
-              <label class="form-label" style="font-size: 0.8rem;">Pavement Condition (1–5) *</label>
+              <label class="form-label" data-i18n="rate.pav_lbl" style="font-size: 0.8rem;">Pavement Condition (1–5) *</label>
               <div class="star-rating-widget" style="display: flex; gap: 0.35rem; font-size: 1.15rem; cursor: pointer;">
                 <i class="fa-solid fa-star star-btn" data-value="1" style="color: var(--text-muted);"></i>
                 <i class="fa-solid fa-star star-btn" data-value="2" style="color: var(--text-muted);"></i>
@@ -122,7 +122,7 @@
 
             <!-- Crowd / Footfall Star Rating (required, feeds 15% Crowd score!) -->
             <div class="form-group">
-              <label class="form-label" style="font-size: 0.8rem;">Crowd / Footfall (1–5) *</label>
+              <label class="form-label" data-i18n="rate.foot_lbl" style="font-size: 0.8rem;">Crowd / Footfall (1–5) *</label>
               <div class="star-rating-widget" style="display: flex; gap: 0.35rem; font-size: 1.15rem; cursor: pointer;">
                 <i class="fa-solid fa-star star-btn" data-value="1" style="color: var(--text-muted);"></i>
                 <i class="fa-solid fa-star star-btn" data-value="2" style="color: var(--text-muted);"></i>
@@ -135,12 +135,12 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="rate-review">Community Observation / Feedback</label>
-            <textarea id="rate-review" name="review" class="form-textarea" placeholder="Share notes on lighting at night, pedestrian sidewalk comfort, open shops, or areas needing care..."></textarea>
+            <label class="form-label" for="rate-review" data-i18n="rate.review_lbl">Community Observation / Feedback</label>
+            <textarea id="rate-review" name="review" class="form-textarea" placeholder="Share notes on lighting at night, pedestrian sidewalk comfort, open shops, or areas needing care..." data-i18n-placeholder="rate.review_ph"></textarea>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Pin Location on Map</label>
+            <label class="form-label" data-i18n="rate.map_lbl">Pin Location on Map</label>
             <div class="map-wrapper" style="margin-bottom: 0.75rem;">
               <div id="rating-map" class="map-element" style="height: 200px;"></div>
             </div>
@@ -151,7 +151,7 @@
           </div>
 
           <button type="submit" id="btn-submit-rating" class="btn btn-primary" style="width: 100%; padding: 0.75rem;">
-            <i class="fa-solid fa-star"></i> Submit Civic Rating
+            <i class="fa-solid fa-star"></i> <span data-i18n="rate.submit_btn">Submit Civic Rating</span>
           </button>
         </form>
       </div>
@@ -159,7 +159,7 @@
       <!-- Aggregate & Recent Community Reviews -->
       <div>
         <div class="card" style="margin-bottom: 1.5rem; text-align: center; padding: 2rem;">
-          <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">Community Aggregate Rating</div>
+          <div data-i18n="rate.agg_label" style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">Community Aggregate Rating</div>
           <div id="aggregate-rating-score" style="font-size: 3.5rem; font-weight: 900; color: #eab308; line-height: 1.1; margin: 0.5rem 0;">
             4.2
           </div>
@@ -170,14 +170,14 @@
             <i class="fa-solid fa-star"></i>
             <i class="fa-solid fa-star-half-stroke"></i>
           </div>
-          <div id="aggregate-review-count" style="font-size: 0.85rem; color: var(--text-secondary);">
+          <div id="aggregate-review-count" data-i18n="rate.agg_sub" style="font-size: 0.85rem; color: var(--text-secondary);">
             Based on verified community assessments
           </div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title"><i class="fa-solid fa-comments" style="color: var(--accent-cyan);"></i> Recent Resident Assessments</h3>
+            <h3 class="card-title"><i class="fa-solid fa-comments" style="color: var(--accent-cyan);"></i> <span data-i18n="rate.recent_title">Recent Resident Assessments</span></h3>
           </div>
           <div id="ratings-list">
             <!-- Populated dynamically by js/ratings.js -->
@@ -191,8 +191,8 @@
     <div class="demo-disclaimer-box">
       <i class="fa-solid fa-circle-info" style="font-size: 1.4rem; flex-shrink: 0;"></i>
       <div>
-        <strong>Heuristic Notice:</strong>
-        Civic ratings reflect citizen perceptions and feed 5% into the overall corridor safety weight. Ratings must not be interpreted as certified proof of individual safety or security. Repeated submissions from the same user are restricted to prevent manipulation.
+        <strong data-i18n="rate.notice_title">Heuristic Notice:</strong>
+        <span data-i18n="rate.notice_body">Civic ratings reflect citizen perceptions and feed 5% into the overall corridor safety weight. Ratings must not be interpreted as certified proof of individual safety or security. Repeated submissions from the same user are restricted to prevent manipulation.</span>
       </div>
     </div>
   </main>
@@ -200,20 +200,20 @@
   <!-- Footer -->
   <footer class="footer">
     <div class="footer-bottom">
-      <div>&copy; 2026 SafeCity AI. Civic Crowdsourcing.</div>
-      <div><a href="about.html" style="color: var(--text-muted);">Disclaimer</a></div>
+      <div data-i18n="footer.rate">&copy; 2026 SafeCity AI. Civic Crowdsourcing.</div>
+      <div><a href="about.html" data-i18n="common.disclaimer_short" style="color: var(--text-muted);">Disclaimer</a></div>
     </div>
   </footer>
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
-  <script src="js/api.js?v=20261226g" defer></script>
-  <script src="js/auth.js?v=20261226g" defer></script>
-  <script src="js/app.js?v=20261226g" defer></script>
-  <script src="js/map.js?v=20261226g" defer></script>
-  <script src="js/ratings.js?v=20261226g" defer></script>
-  <script src="js/desk3d.js?v=20261226g" defer></script>
-  <script src="js/i18n.js?v=20261226g" defer></script>
+  <script src="js/api.js?v=20261226h" defer></script>
+  <script src="js/auth.js?v=20261226h" defer></script>
+  <script src="js/app.js?v=20261226h" defer></script>
+  <script src="js/map.js?v=20261226h" defer></script>
+  <script src="js/ratings.js?v=20261226h" defer></script>
+  <script src="js/desk3d.js?v=20261226h" defer></script>
+  <script src="js/i18n.js?v=20261226h" defer></script>
 </body>
 </html>
 

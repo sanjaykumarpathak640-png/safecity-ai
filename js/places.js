@@ -30,10 +30,21 @@ function safeEscape(str) {
     .replace(/'/g, '&#039;');
 }
 
+function tr(k, fb) {
+  return (window.I18N && window.I18N.t) ? window.I18N.t(k) : fb;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initPlacesMap();
   initSearchAndFilters();
   discoverSafePlaces(currentCenter.lat, currentCenter.lng, currentRadius);
+  window.addEventListener('safecity:langchange', () => {
+    renderPlacesList();
+    const statusText = document.getElementById('active-location-text');
+    if (statusText) {
+      statusText.innerHTML = `${tr('places.scanning', 'Scanning safe places around:')} <strong>${safeEscape(currentCenter.name.split(',').slice(0, 2).join(','))}</strong> (${currentCenter.lat.toFixed(4)}, ${currentCenter.lng.toFixed(4)})`;
+    }
+  });
 });
 
 function initPlacesMap() {
@@ -236,7 +247,7 @@ async function setSearchLocation(lat, lng, label) {
 
   const statusText = document.getElementById('active-location-text');
   if (statusText) {
-    statusText.innerHTML = `Scanning safe places around: <strong>${safeEscape(label.split(',').slice(0, 2).join(','))}</strong> (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+    statusText.innerHTML = `${tr('places.scanning', 'Scanning safe places around:')} <strong>${safeEscape(label.split(',').slice(0, 2).join(','))}</strong> (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
   }
 
   updateCenterMarker();
@@ -544,7 +555,7 @@ function renderPlacesList() {
               </div>
               <div style="display: flex; gap: 0.85rem; font-size: 0.775rem; color: var(--text-muted); margin-top: 0.4rem; flex-wrap: wrap;">
                 <span><i class="fa-solid fa-clock"></i> ${safeEscape(p.open_hours)}</span>
-                <span style="color: var(--color-safe);"><i class="fa-solid fa-certificate"></i> Verified Help Hub</span>
+                <span style="color: var(--color-safe);"><i class="fa-solid fa-certificate"></i> ${tr('places.verified_hub', 'Verified Help Hub')}</span>
               </div>
             </div>
           </div>
@@ -553,18 +564,18 @@ function renderPlacesList() {
             <div style="font-family: var(--font-mono); font-size: 1.15rem; font-weight: 800; color: var(--accent-cyan);">
               ${p.distance_km !== null ? `${p.distance_km} km` : ''}
             </div>
-            <div style="font-size: 0.7rem; color: var(--text-muted);">from search pin</div>
+            <div style="font-size: 0.7rem; color: var(--text-muted);">${tr('places.from_pin', 'from search pin')}</div>
           </div>
         </div>
 
         <!-- Working Action Buttons Bar -->
         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border-color);">
           <button type="button" class="btn btn-sm btn-primary" onclick="navigateToSafePlace('${safeNameClean}', ${p.latitude}, ${p.longitude})" title="Compute SafeRoute with AI Safety Score">
-            <i class="fa-solid fa-route"></i> SafeRoute Directions
+            <i class="fa-solid fa-route"></i> ${tr('places.btn_dir', 'SafeRoute Directions')}
           </button>
           
           <button type="button" class="btn btn-sm btn-secondary" onclick="focusPlaceOnMap(${p.latitude}, ${p.longitude}, ${idx})" title="Locate on Map">
-            <i class="fa-solid fa-crosshairs"></i> Show on Map
+            <i class="fa-solid fa-crosshairs"></i> ${tr('places.btn_show', 'Show on Map')}
           </button>
 
           <button type="button" class="btn btn-sm btn-outline" onclick="callOrCopyPhone('${p.phone}', '${safeNameClean}')" title="Call or copy emergency helpline">
@@ -572,7 +583,7 @@ function renderPlacesList() {
           </button>
 
           <button type="button" class="btn btn-sm btn-outline" onclick="triggerQuickSOS('${safeNameClean}', '${p.phone}')" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.4);" title="Trigger quick alert">
-            <i class="fa-solid fa-triangle-exclamation"></i> Alert
+            <i class="fa-solid fa-triangle-exclamation"></i> ${tr('places.btn_alert', 'Alert')}
           </button>
         </div>
       </div>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Safe Journey Monitor — SafeCity AI</title>
+  <title data-i18n="jrn.page_title">Safe Journey Monitor — SafeCity AI</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
   <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.min.css?v=20261226g">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226h">
 </head>
 <body>
 
@@ -60,26 +60,26 @@
   <main class="main-content" style="max-width: 800px;">
     <div class="page-header" style="text-align: center; margin-bottom: 2rem;">
       <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: var(--color-safe-bg); color: var(--color-safe); border: 1px solid rgba(16, 185, 129, 0.3); padding: 0.3rem 1rem; border-radius: var(--radius-full); font-size: 0.8rem; font-weight: 700; margin-bottom: 0.75rem;">
-        <span class="spinner" style="width: 12px; height: 12px; border-top-color: var(--color-safe);"></span> Safe Journey Active Monitoring
+        <span class="spinner" style="width: 12px; height: 12px; border-top-color: var(--color-safe);"></span> <span data-i18n="jrn.live_pill">Safe Journey Active Monitoring</span>
       </div>
       <h1 class="page-title" style="justify-content: center;">
-        <i class="fa-solid fa-person-walking-arrow-right" style="color: var(--accent-cyan);"></i> Active Travel Companion
+        <i class="fa-solid fa-person-walking-arrow-right" style="color: var(--accent-cyan);"></i> <span data-i18n="jrn.title">Active Travel Companion</span>
       </h1>
-      <p class="page-subtitle">Track your travel progress, share real-time status with trusted contacts, and access one-tap emergency safety features</p>
+      <p class="page-subtitle" data-i18n="jrn.subtitle">Track your travel progress, share real-time status with trusted contacts, and access one-tap emergency safety features</p>
     </div>
 
     <!-- Active Journey Card -->
     <div class="card" style="margin-bottom: 2rem; padding: 2rem;">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1.25rem; margin-bottom: 1.5rem;">
         <div>
-          <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Tracking Code</div>
+          <div data-i18n="jrn.code_lbl" style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Tracking Code</div>
           <div id="jrn-code" style="font-family: var(--font-mono); font-size: 1.5rem; font-weight: 800; color: var(--accent-cyan);">
             Initializing...
           </div>
         </div>
 
         <div style="text-align: right;">
-          <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Elapsed Time</div>
+          <div data-i18n="jrn.elapsed_lbl" style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Elapsed Time</div>
           <div id="journey-timer" style="font-family: var(--font-mono); font-size: 2rem; font-weight: 800; color: var(--text-primary);">
             00:00:00
           </div>
@@ -89,27 +89,27 @@
       <!-- Route Milestones -->
       <div class="grid-2" style="margin-bottom: 1.5rem;">
         <div style="background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
-          <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">From (Origin)</div>
+          <div data-i18n="jrn.from_lbl" style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">From (Origin)</div>
           <div id="jrn-origin" style="font-weight: 700; font-size: 1.05rem; margin-top: 0.2rem;">Patna Junction</div>
         </div>
         <div style="background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
-          <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">To (Destination)</div>
+          <div data-i18n="jrn.to_lbl" style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">To (Destination)</div>
           <div id="jrn-destination" style="font-weight: 700; font-size: 1.05rem; margin-top: 0.2rem;">Gandhi Maidan, Patna</div>
         </div>
       </div>
 
       <div style="display: flex; gap: 1.5rem; background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 2rem; flex-wrap: wrap;">
         <div>
-          <div style="font-size: 0.75rem; color: var(--text-muted);">Selected Corridor</div>
+          <div data-i18n="jrn.route_lbl" style="font-size: 0.75rem; color: var(--text-muted);">Selected Corridor</div>
           <div id="jrn-route" style="font-weight: 700; color: var(--accent-cyan);">Route A</div>
         </div>
         <div>
-          <div style="font-size: 0.75rem; color: var(--text-muted);">Corridor Safety Score</div>
+          <div data-i18n="jrn.score_lbl" style="font-size: 0.75rem; color: var(--text-muted);">Corridor Safety Score</div>
           <div id="jrn-score" style="font-weight: 700; color: var(--color-safe);">85.8 / 100</div>
         </div>
         <div>
-          <div style="font-size: 0.75rem; color: var(--text-muted);">Session Security</div>
-          <div style="font-weight: 700; color: #a7f3d0;"><i class="fa-solid fa-lock"></i> 3-Hour Expiring Token</div>
+          <div data-i18n="jrn.sec_lbl" style="font-size: 0.75rem; color: var(--text-muted);">Session Security</div>
+          <div style="font-weight: 700; color: #a7f3d0;"><i class="fa-solid fa-lock"></i> <span data-i18n="jrn.sec_val">3-Hour Expiring Token</span></div>
         </div>
       </div>
 
@@ -117,21 +117,21 @@
       <div style="background: rgba(6, 182, 212, 0.06); border: 1px solid var(--border-highlight); padding: 1.5rem; border-radius: var(--radius-md); margin-bottom: 2rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
           <h4 style="font-size: 1rem; font-weight: 700; color: var(--accent-cyan-light); display: flex; align-items: center; gap: 0.5rem;">
-            <i class="fa-solid fa-share-nodes"></i> Share Status with Trusted Contact
+            <i class="fa-solid fa-share-nodes"></i> <span data-i18n="jrn.share_title">Share Status with Trusted Contact</span>
           </h4>
-          <span class="badge badge-fixed">Active Share Token</span>
+          <span class="badge badge-fixed" data-i18n="jrn.share_badge">Active Share Token</span>
         </div>
-        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+        <p data-i18n="jrn.share_desc" style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
           Send this secure temporary link to family or friends so they can verify your journey milestones without accessing your private account.
         </p>
 
         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
           <input type="text" id="share-link-input" class="form-input" readonly style="flex: 1; font-family: var(--font-mono); font-size: 0.85rem;" value="Generating link...">
           <button type="button" id="btn-copy-share" class="btn btn-primary">
-            <i class="fa-solid fa-copy"></i> Copy Link
+            <i class="fa-solid fa-copy"></i> <span data-i18n="jrn.copy_btn">Copy Link</span>
           </button>
           <button type="button" id="btn-revoke-share" class="btn btn-secondary" style="color: var(--color-danger);">
-            <i class="fa-solid fa-ban"></i> Revoke Access
+            <i class="fa-solid fa-ban"></i> <span data-i18n="jrn.revoke_btn">Revoke Access</span>
           </button>
         </div>
       </div>
@@ -139,10 +139,10 @@
       <!-- Action Buttons -->
       <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
         <button type="button" id="btn-end-journey" class="btn btn-success btn-lg" style="flex: 2;">
-          <i class="fa-solid fa-flag-checkered"></i> I Have Arrived (End Journey)
+          <i class="fa-solid fa-flag-checkered"></i> <span data-i18n="jrn.end_btn">I Have Arrived (End Journey)</span>
         </button>
         <a href="sos.html" class="btn btn-danger btn-lg" style="flex: 1;">
-          <i class="fa-solid fa-bell"></i> Emergency SOS
+          <i class="fa-solid fa-bell"></i> <span data-i18n="jrn.sos_btn">Emergency SOS</span>
         </a>
       </div>
     </div>
@@ -151,8 +151,8 @@
     <div class="demo-disclaimer-box">
       <i class="fa-solid fa-user-shield" style="font-size: 1.4rem; flex-shrink: 0;"></i>
       <div>
-        <strong>Privacy-Preserving Architecture:</strong>
-        SafeCity AI uses cryptographically random, temporary status tokens that automatically expire after 3 hours. Continuous GPS surveillance is not performed; status links reflect traveler check-in milestones.
+        <strong data-i18n="jrn.priv_title">Privacy-Preserving Architecture:</strong>
+        <span data-i18n="jrn.priv_body">SafeCity AI uses cryptographically random, temporary status tokens that automatically expire after 3 hours. Continuous GPS surveillance is not performed; status links reflect traveler check-in milestones.</span>
       </div>
     </div>
   </main>
@@ -160,24 +160,24 @@
   <!-- Footer -->
   <footer class="footer">
     <div class="footer-bottom">
-      <div>&copy; 2026 SafeCity AI. Travel safely.</div>
-      <div><a href="about.html" style="color: var(--text-muted);">Safety Disclaimer</a></div>
+      <div data-i18n="footer.journey">&copy; 2026 SafeCity AI. Travel safely.</div>
+      <div><a href="about.html" data-i18n="common.disclaimer" style="color: var(--text-muted);">Safety Disclaimer</a></div>
     </div>
   </footer>
 
   <!-- Scripts -->
-  <script src="js/api.js?v=20261226g" defer></script>
-  <script src="js/auth.js?v=20261226g" defer></script>
-  <script src="js/app.js?v=20261226g" defer></script>
-  <script src="js/journey.js?v=20261226g" defer></script>
+  <script src="js/api.js?v=20261226h" defer></script>
+  <script src="js/auth.js?v=20261226h" defer></script>
+  <script src="js/app.js?v=20261226h" defer></script>
+  <script src="js/journey.js?v=20261226h" defer></script>
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       initJourneyMonitor();
     });
   </script>
-  <script src="js/desk3d.js?v=20261226g" defer></script>
-  <script src="js/i18n.js?v=20261226g" defer></script>
+  <script src="js/desk3d.js?v=20261226h" defer></script>
+  <script src="js/i18n.js?v=20261226h" defer></script>
 </body>
 </html>
 

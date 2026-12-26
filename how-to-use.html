@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>How to Use SafeCity AI — Interactive Desk Story</title>
+  <title data-i18n="htu.page_title">How to Use SafeCity AI — Interactive Desk Story</title>
 
   <!-- Preload responsive diagonal walnut wood WebP (high priority) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -17,8 +17,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
 
-  <link rel="stylesheet" href="css/app.min.css?v=20261226g">
-  <link rel="stylesheet" href="css/how-to-use.css?v=20261226g">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226h">
+  <link rel="stylesheet" href="css/how-to-use.css?v=20261226h">
 </head>
 <body class="htu-body" data-lamp="on" data-step="0">
 
@@ -82,11 +82,11 @@
       <!-- Left Editorial Text Column -->
       <div class="htu-left-col" aria-live="polite">
         <div id="htu-step-counter" class="htu-counter">01 / 06</div>
-        <h1 id="htu-step-heading" class="htu-heading">A problem<br>on your street.</h1>
-        <p id="htu-step-body" class="htu-desc">
+        <h1 id="htu-step-heading" class="htu-heading"><span data-i18n="htu.s1_h1">A problem</span><br><span data-i18n="htu.s1_h2">on your street.</span></h1>
+        <p id="htu-step-body" class="htu-desc" data-i18n="htu.s1_desc">
           A streetlight goes dark. A pothole opens up. SafeCity AI lets you report it in seconds with a photo, the exact spot and how serious it is.
         </p>
-        <a id="htu-step-link" href="report.html" class="htu-try-link">Report a problem &rarr;</a>
+        <a id="htu-step-link" href="report.html" class="htu-try-link" data-i18n="htu.s1_link">Report a problem &rarr;</a>
       </div>
 
       <!-- Center Pure HTML/CSS Graphite Phone (razor-sharp screen text) -->
@@ -115,12 +115,12 @@
 
       <!-- End Card Overlay (appears after Step 6) -->
       <div id="htu-end-card" class="htu-end-card" aria-hidden="true">
-        <div class="htu-counter" style="margin-bottom:0.75rem;">SAFECITY AI • PATNA</div>
-        <h2 class="htu-end-title">Smarter Cities.<br>Safer Journeys.</h2>
+        <div class="htu-counter" data-i18n="htu.end_eyebrow" style="margin-bottom:0.75rem;">SAFECITY AI • PATNA</div>
+        <h2 class="htu-end-title"><span data-i18n="htu.end_title1">Smarter Cities.</span><br><span data-i18n="htu.end_title2">Safer Journeys.</span></h2>
         <div class="htu-end-actions">
-          <a href="report.html" class="htu-cream-btn htu-btn-lg">Report a problem</a>
-          <a href="route.html" class="htu-glass-btn htu-btn-lg">Compare routes</a>
-          <a href="sos.html" class="htu-danger-btn htu-btn-lg">Open SOS</a>
+          <a href="report.html" class="htu-cream-btn htu-btn-lg" data-i18n="htu.end_report">Report a problem</a>
+          <a href="route.html" class="htu-glass-btn htu-btn-lg" data-i18n="htu.end_route">Compare routes</a>
+          <a href="sos.html" class="htu-danger-btn htu-btn-lg" data-i18n="htu.end_sos">Open SOS</a>
         </div>
       </div>
 
@@ -142,32 +142,32 @@
   <!-- Centered Bottom Floating Pill Step Navigator -->
   <nav id="htu-pill-nav" class="htu-pill-nav" aria-label="Story steps">
     <span id="htu-pill-indicator" class="htu-pill-indicator" aria-hidden="true"></span>
-    <button type="button" class="htu-pill active" data-step="0"><span>01</span> <strong>Report</strong></button>
-    <button type="button" class="htu-pill" data-step="1"><span>02</span> <strong>Track</strong></button>
-    <button type="button" class="htu-pill" data-step="2"><span>03</span> <strong>Officer fix</strong></button>
-    <button type="button" class="htu-pill" data-step="3"><span>04</span> <strong>Score up</strong></button>
-    <button type="button" class="htu-pill" data-step="4"><span>05</span> <strong>Safe route</strong></button>
-    <button type="button" class="htu-pill" data-step="5"><span>06</span> <strong>SOS</strong></button>
+    <button type="button" class="htu-pill active" data-step="0"><span>01</span> <strong data-i18n="htu.pill_1">Report</strong></button>
+    <button type="button" class="htu-pill" data-step="1"><span>02</span> <strong data-i18n="htu.pill_2">Track</strong></button>
+    <button type="button" class="htu-pill" data-step="2"><span>03</span> <strong data-i18n="htu.pill_3">Officer fix</strong></button>
+    <button type="button" class="htu-pill" data-step="3"><span>04</span> <strong data-i18n="htu.pill_4">Score up</strong></button>
+    <button type="button" class="htu-pill" data-step="4"><span>05</span> <strong data-i18n="htu.pill_5">Safe route</strong></button>
+    <button type="button" class="htu-pill" data-step="5"><span>06</span> <strong data-i18n="htu.pill_6">SOS</strong></button>
   </nav>
 
   <!-- Fixed Bottom-Right Lamp Toggle Pill -->
   <button type="button" id="htu-lamp-btn" class="htu-lamp-pill" aria-label="Toggle lamp on or off">
-    <i class="fa-solid fa-lightbulb"></i> <span>Lamp on</span>
+    <i class="fa-solid fa-lightbulb"></i> <span data-i18n="nav.lamp_on">Lamp on</span>
   </button>
 
   <!-- Subtle Wood Texture Credit Line -->
   <footer class="htu-footer-credit">
-    Wood texture: <a href="https://polyhaven.com/a/walnut_veneer" target="_blank" rel="noopener">Walnut Veneer by Poly Haven (CC0)</a> &bull; SafeCity AI Interactive Tour
+    <span data-i18n="htu.credit_prefix">Wood texture:</span> <a href="https://polyhaven.com/a/walnut_veneer" target="_blank" rel="noopener">Walnut Veneer by Poly Haven (CC0)</a> <span data-i18n="htu.credit_suffix">&bull; SafeCity AI Interactive Tour</span>
   </footer>
 
   <!-- GSAP 3 + ScrollTrigger from cdn.jsdelivr.net (NO Three.js) -->
-  <script src="js/api.js?v=20261226g" defer></script>
-  <script src="js/auth.js?v=20261226g" defer></script>
-  <script src="js/app.js?v=20261226g" defer></script>
+  <script src="js/api.js?v=20261226h" defer></script>
+  <script src="js/auth.js?v=20261226h" defer></script>
+  <script src="js/app.js?v=20261226h" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
-  <script src="js/how-to-use.js?v=20261226g" defer></script>
-  <script src="js/desk3d.js?v=20261226g" defer></script>
-  <script src="js/i18n.js?v=20261226g" defer></script>
+  <script src="js/how-to-use.js?v=20261226h" defer></script>
+  <script src="js/desk3d.js?v=20261226h" defer></script>
+  <script src="js/i18n.js?v=20261226h" defer></script>
 </body>
 </html>

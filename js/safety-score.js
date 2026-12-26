@@ -57,13 +57,14 @@ const SafetyScore = {
       ratings = (rateRes.data && rateRes.data.reviews) || [];
     } catch (e) {}
 
+    const tr = (k, fb, vars) => (window.I18N && window.I18N.t) ? window.I18N.t(k, vars) : fb;
     // Time factor is IDENTICAL for all routes
     const hour = new Date().getHours();
     const isNight = (hour >= 20 || hour < 5);
     const sharedTimeScore = isNight ? 55 : 85;
     const sharedTimeDesc = isNight
-      ? `Nighttime window (${String(hour).padStart(2, '0')}:00) — lower visibility adjustment applied equally to all routes.`
-      : `Daytime/evening window (${String(hour).padStart(2, '0')}:00) — applied equally to all routes.`;
+      ? tr('reason.night', `Nighttime window (${String(hour).padStart(2, '0')}:00) — lower visibility adjustment applied equally to all routes.`, { hour: String(hour).padStart(2, '0') })
+      : tr('reason.day', `Daytime/evening window (${String(hour).padStart(2, '0')}:00) — applied equally to all routes.`, { hour: String(hour).padStart(2, '0') });
 
     const scored = candidates.map(cand => {
       const coords = cand.coordinates || [];
@@ -120,15 +121,15 @@ const SafetyScore = {
       let lightingScore = lightReportScore;
       const lightReasonParts = [];
       if (lightIssues.length > 0) {
-        lightReasonParts.push(`${lightIssues.length} broken streetlight${lightIssues.length > 1 ? 's' : ''} reported on this route`);
+        lightReasonParts.push(tr('reason.light_issues', `${lightIssues.length} broken streetlight(s) reported on this route.`, { n: lightIssues.length }));
       } else {
-        lightReasonParts.push('No active streetlight outages reported within 300 m');
+        lightReasonParts.push(tr('reason.light_clear', 'No active streetlight outages reported within 300 m.'));
       }
       if (lightRatings.length > 0) {
         const avgLight = lightRatings.reduce((a, b) => a + b, 0) / lightRatings.length;
         const ratingScore = avgLight * 20;
         lightingScore = this.roundNum(lightReportScore * 0.7 + ratingScore * 0.3, 1);
-        lightReasonParts.push(`Lighting rating ${this.roundNum(avgLight, 1)}/5 (${lightRatings.length} review${lightRatings.length > 1 ? 's' : ''})`);
+        lightReasonParts.push(tr('reason.light_rating', `Lighting rating ${this.roundNum(avgLight, 1)}/5 (${lightRatings.length} review(s)).`, { avg: this.roundNum(avgLight, 1), n: lightRatings.length }));
       }
 
       // --- Factor: Road Condition (10%) ---
@@ -144,15 +145,15 @@ const SafetyScore = {
       let roadScore = roadReportScore;
       const roadReasonParts = [];
       if (roadIssues.length > 0) {
-        roadReasonParts.push(`${roadIssues.length} pothole/footpath/waterlogging report${roadIssues.length > 1 ? 's' : ''} within 300 m`);
+        roadReasonParts.push(tr('reason.road_issues', `${roadIssues.length} pothole/footpath/waterlogging report(s) within 300 m.`, { n: roadIssues.length }));
       } else {
-        roadReasonParts.push('No active road surface defects reported within 300 m');
+        roadReasonParts.push(tr('reason.road_clear', 'No active road surface defects reported within 300 m.'));
       }
       if (pavementRatings.length > 0) {
         const avgPav = pavementRatings.reduce((a, b) => a + b, 0) / pavementRatings.length;
         const pavScore = avgPav * 20;
         roadScore = this.roundNum(roadReportScore * 0.7 + pavScore * 0.3, 1);
-        roadReasonParts.push(`Pavement rating ${this.roundNum(avgPav, 1)}/5`);
+        roadReasonParts.push(tr('reason.pav_rating', `Pavement rating ${this.roundNum(avgPav, 1)}/5.`, { avg: this.roundNum(avgPav, 1) }));
       }
 
       // --- Factor: Incident History (25%) ---
@@ -165,41 +166,41 @@ const SafetyScore = {
       });
       incidentScore = this.roundNum(this.clamp(incidentScore, 10, 100), 1);
       const incidentDesc = nearbyActive.length > 0
-        ? `${nearbyActive.length} active complaint${nearbyActive.length > 1 ? 's' : ''} (avg severity ${this.roundNum(totalSev / nearbyActive.length, 1)}/5) within 300 m.`
-        : 'No active civic complaints reported within 300 m of this route.';
+        ? tr('reason.inc_issues', `${nearbyActive.length} active complaint(s) (avg severity ${this.roundNum(totalSev / nearbyActive.length, 1)}/5) within 300 m.`, { n: nearbyActive.length, avg: this.roundNum(totalSev / nearbyActive.length, 1) })
+        : tr('reason.inc_clear', 'No active civic complaints reported within 300 m of this route.');
 
       // --- Factor: Help Access (15%) ---
       let helpScore = 45;
-      let helpDesc = 'No verified safe places found nearby.';
+      let helpDesc = tr('reason.help_none', 'No verified safe places found nearby.');
       if (nearestPlace) {
         const distMeters = Math.round(nearestDist);
         const distScore = distMeters <= 200 ? 85 : distMeters <= 500 ? 75 : distMeters <= 1000 ? 60 : distMeters <= 2000 ? 45 : 30;
         helpScore = this.clamp(Math.max(distScore, 45) + nearbyHelp.length * 8, 25, 100);
         if (nearbyHelp.length > 0) {
-          helpDesc = `${nearestPlace.name} ${distMeters} m away (${nearbyHelp.length} verified help point${nearbyHelp.length > 1 ? 's' : ''} within 500 m).`;
+          helpDesc = tr('reason.help_near', `${nearestPlace.name} ${distMeters} m away (${nearbyHelp.length} verified help point(s) within 500 m).`, { name: nearestPlace.name, dist: distMeters, n: nearbyHelp.length });
         } else {
-          helpDesc = `Nearest verified help point: ${nearestPlace.name} (${distMeters} m away).`;
+          helpDesc = tr('reason.help_closest', `Nearest verified help point: ${nearestPlace.name} (${distMeters} m away).`, { name: nearestPlace.name, dist: distMeters });
         }
       }
 
       // --- Factor: Crowd Activity (15%) — neutral 60 when no footfall ratings exist ---
       const footfallRatings = nearbyRatings.map(r => Number(r.footfall_rating || r.crowd_rating)).filter(v => v >= 1 && v <= 5);
       let crowdScore = 60;
-      let crowdDesc = 'Neutral baseline (60/100) — no footfall ratings near this route yet.';
+      let crowdDesc = tr('reason.crowd_neutral', 'Neutral baseline (60/100) — no footfall ratings near this route yet.');
       if (footfallRatings.length > 0) {
         const avgFootfall = footfallRatings.reduce((a, b) => a + b, 0) / footfallRatings.length;
         crowdScore = this.roundNum(avgFootfall * 20, 1);
-        crowdDesc = `Footfall rating ${this.roundNum(avgFootfall, 1)}/5 from ${footfallRatings.length} nearby rating${footfallRatings.length > 1 ? 's' : ''}.`;
+        crowdDesc = tr('reason.crowd_rated', `Footfall rating ${this.roundNum(avgFootfall, 1)}/5 from ${footfallRatings.length} nearby rating(s).`, { avg: this.roundNum(avgFootfall, 1), n: footfallRatings.length });
       }
 
       // --- Factor: Community Signal (5%) — neutral 60 when no ratings exist ---
       const starRatings = nearbyRatings.map(r => Number(r.rating)).filter(v => v >= 1 && v <= 5);
       let commScore = 60;
-      let commDesc = 'Neutral baseline (60/100) — no community star ratings near this route yet.';
+      let commDesc = tr('reason.comm_neutral', 'Neutral baseline (60/100) — no community star ratings near this route yet.');
       if (starRatings.length > 0) {
         const avgStar = starRatings.reduce((a, b) => a + b, 0) / starRatings.length;
         commScore = this.roundNum(avgStar * 20, 1);
-        commDesc = `Average ${this.roundNum(avgStar, 1)}/5 stars from ${starRatings.length} nearby citizen rating${starRatings.length > 1 ? 's' : ''}.`;
+        commDesc = tr('reason.comm_rated', `Average ${this.roundNum(avgStar, 1)}/5 stars from ${starRatings.length} nearby citizen rating(s).`, { avg: this.roundNum(avgStar, 1), n: starRatings.length });
       }
 
       // Exact 7-factor weighted sum
@@ -222,7 +223,7 @@ const SafetyScore = {
           seenNoticeCodes.add(fc.complaint_code);
           notices.push({
             complaint_code: fc.complaint_code,
-            reason: `Complaint ${fc.complaint_code} (${fc.category.replace(/_/g, ' ')}) was verified Fixed on this route — its penalty was removed.`
+            reason: tr('reason.fixed_notice', `Complaint ${fc.complaint_code} (${fc.category.replace(/_/g, ' ')}) was verified Fixed on this route — its penalty was removed.`, { code: fc.complaint_code, cat: SafeCity.getCategoryLabel(fc.category) })
           });
         }
       });
@@ -241,13 +242,13 @@ const SafetyScore = {
         recalculation_notices: notices,
         is_safer: false,
         factors: {
-          lighting: { name: 'Lighting Quality', score: this.roundNum(lightingScore, 1), weight: '20%', desc: lightReasonParts.join('. ') + '.' },
-          crowd: { name: 'Crowd Activity', score: this.roundNum(crowdScore, 1), weight: '15%', desc: crowdDesc },
-          incident_history: { name: 'Incident-History Signal', score: incidentScore, weight: '25%', desc: incidentDesc },
-          help_access: { name: 'Proximity to Help Points', score: this.roundNum(helpScore, 1), weight: '15%', desc: helpDesc },
-          time_factor: { name: 'Time-Related Factor', score: sharedTimeScore, weight: '10%', desc: sharedTimeDesc },
-          road_condition: { name: 'Road Condition', score: this.roundNum(roadScore, 1), weight: '10%', desc: roadReasonParts.join('. ') + '.' },
-          community_signal: { name: 'Approved Community Reports', score: this.roundNum(commScore, 1), weight: '5%', desc: commDesc }
+          lighting: { name: tr('factor.lighting', 'Lighting Quality'), score: this.roundNum(lightingScore, 1), weight: '20%', desc: lightReasonParts.join(' ') },
+          crowd: { name: tr('factor.crowd', 'Crowd Activity'), score: this.roundNum(crowdScore, 1), weight: '15%', desc: crowdDesc },
+          incident_history: { name: tr('factor.incident_history', 'Incident History'), score: incidentScore, weight: '25%', desc: incidentDesc },
+          help_access: { name: tr('factor.help_access', 'Help Access'), score: this.roundNum(helpScore, 1), weight: '15%', desc: helpDesc },
+          time_factor: { name: tr('factor.time_factor', 'Time Factor'), score: sharedTimeScore, weight: '10%', desc: sharedTimeDesc },
+          road_condition: { name: tr('factor.road_condition', 'Road Condition'), score: this.roundNum(roadScore, 1), weight: '10%', desc: roadReasonParts.join(' ') },
+          community_signal: { name: tr('factor.community_signal', 'Community Signal'), score: this.roundNum(commScore, 1), weight: '5%', desc: commDesc }
         }
       };
     });
@@ -299,14 +300,15 @@ const SafetyScore = {
     const container = document.getElementById(containerId);
     if (!container || !factors) return;
 
+    const tr = (k, fb) => (window.I18N && window.I18N.t) ? window.I18N.t(k) : fb;
     const factorNames = {
-      lighting: 'Lighting Quality',
-      crowd: 'Crowd Activity',
-      incident_history: 'Incident-History Signal',
-      help_access: 'Proximity to Help Points',
-      time_factor: 'Time-Related Factor',
-      road_condition: 'Road Condition',
-      community_signal: 'Approved Community Reports'
+      lighting: tr('factor.lighting', 'Lighting Quality'),
+      crowd: tr('factor.crowd', 'Crowd Activity'),
+      incident_history: tr('factor.incident_history', 'Incident History'),
+      help_access: tr('factor.help_access', 'Help Access'),
+      time_factor: tr('factor.time_factor', 'Time Factor'),
+      road_condition: tr('factor.road_condition', 'Road Condition'),
+      community_signal: tr('factor.community_signal', 'Community Signal')
     };
 
     const factorDescs = {
@@ -337,7 +339,7 @@ const SafetyScore = {
           <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.25rem;">
             <div style="font-size: 0.875rem; font-weight: 600;">
               ${name}
-              <span style="font-size: 0.725rem; color: var(--text-muted); font-weight: 500; margin-left: 0.25rem;">(${weight} weight)</span>
+              <span style="font-size: 0.725rem; color: var(--text-muted); font-weight: 500; margin-left: 0.25rem;">(${weight} ${tr('route.weight_lbl', 'weight')})</span>
             </div>
             <div style="font-family: var(--font-mono); font-size: 0.9rem; font-weight: 700; color: ${barColor};">
               ${score} / 100

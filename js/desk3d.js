@@ -35,12 +35,16 @@
 
   function initGlobalLamp() {
     const apply = (on) => {
+      const tr = (k, fb) => (window.I18N && window.I18N.t) ? window.I18N.t(k) : fb;
       document.body.setAttribute('data-lamp', on ? 'on' : 'off');
       const pill = document.getElementById('sc-global-lamp-btn') || document.getElementById('htu-lamp-btn');
-      if (pill) pill.innerHTML = on ? '<i class="fa-solid fa-lightbulb"></i> <span>Lamp on</span>' : '<i class="fa-solid fa-moon"></i> <span>Lamp off</span>';
+      if (pill) {
+        const key = on ? 'nav.lamp_on' : 'nav.lamp_off';
+        pill.innerHTML = (on ? '<i class="fa-solid fa-lightbulb"></i> ' : '<i class="fa-solid fa-moon"></i> ') + `<span data-i18n="${key}">${tr(key, on ? 'Lamp on' : 'Lamp off')}</span>`;
+      }
       document.querySelectorAll('#sc-hdr-lamp-btn, #htu-header-lamp').forEach((btn) => {
         btn.innerHTML = on ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
-        btn.setAttribute('aria-label', on ? 'Turn desk lamp off' : 'Turn desk lamp on');
+        btn.setAttribute('aria-label', tr('nav.toggle_lamp', on ? 'Turn desk lamp off' : 'Turn desk lamp on'));
       });
     };
 
@@ -152,7 +156,8 @@
     copy.className = 'page-header-copy';
     const eyebrow = document.createElement('span');
     eyebrow.className = 'sc-eyebrow';
-    eyebrow.textContent = meta.ey;
+    eyebrow.setAttribute('data-i18n', 'ey.' + key);
+    eyebrow.textContent = (window.I18N && window.I18N.t) ? window.I18N.t('ey.' + key) : meta.ey;
     copy.appendChild(eyebrow);
     while (header.firstChild) copy.appendChild(header.firstChild);
     const wrap = document.createElement('div');
@@ -167,18 +172,24 @@
   function initHomePhoneCycle() {
     const el = document.getElementById('sc-home-phone-screen');
     if (!el) return;
-    const screens = [
-      '<div style="font-size:10px;color:#E0B070;font-family:var(--font-mono);">REPORT A PROBLEM</div><div style="font-weight:700;font-size:14px;">Boring Road Crossing</div><div style="background:#1B2A31;padding:10px;border-radius:12px;">Broken streetlight • Severity 4/5</div><div style="background:#10B981;color:#031A12;padding:9px;border-radius:10px;text-align:center;font-weight:700;margin-top:auto;">Submit Report</div>',
-      '<div style="font-size:10px;color:#34C38F;font-family:var(--font-mono);">SAFEROUTE PATNA</div><div style="font-weight:700;font-size:14px;">Route A · Score 80</div><div style="background:rgba(52,195,143,0.18);border:1px solid #34C38F;padding:10px;border-radius:12px;">Well-lit • Police 300m away</div><div style="background:rgba(233,162,59,0.16);border:1px solid #E9A23B;padding:10px;border-radius:12px;">Route B · Score 67 (Caution)</div>',
-      '<div style="font-size:10px;color:#E5484D;font-family:var(--font-mono);">EMERGENCY SOS</div><div style="width:74px;height:74px;border-radius:50%;margin:16px auto;background:radial-gradient(circle at 35% 30%,#ff9a9a,#E5484D,#7f1d1d);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;">SOS</div><div style="background:#1B2A31;padding:9px;border-radius:10px;text-align:center;margin-top:auto;">SMS • WhatsApp • Call 112</div>'
+    const tr = (k, fb) => (window.I18N && window.I18N.t) ? window.I18N.t(k) : fb;
+    const buildScreens = () => [
+      `<div style="font-size:10px;color:#E0B070;font-family:var(--font-mono);">${tr('htu.s1_title', 'REPORT A PROBLEM')}</div><div style="font-weight:700;font-size:14px;">Boring Road Crossing</div><div style="background:#1B2A31;padding:10px;border-radius:12px;">${tr('cat.broken_streetlight', 'Broken streetlight')} • 4/5</div><div style="background:#10B981;color:#031A12;padding:9px;border-radius:10px;text-align:center;font-weight:700;margin-top:auto;">${tr('htu.s1_btn', 'Submit Report')}</div>`,
+      `<div style="font-size:10px;color:#34C38F;font-family:var(--font-mono);">${tr('htu.s5_title', 'SAFEROUTE')} · PATNA</div><div style="font-weight:700;font-size:14px;">Route A · ${tr('route.score_word', 'Score')} 80</div><div style="background:rgba(52,195,143,0.18);border:1px solid #34C38F;padding:10px;border-radius:12px;">${tr('htu.s5_ra_note', 'Well-lit • Police 300m away')}</div><div style="background:rgba(233,162,59,0.16);border:1px solid #E9A23B;padding:10px;border-radius:12px;">Route B · 67 (${tr('score.caution', 'Caution')})</div>`,
+      `<div style="font-size:10px;color:#E5484D;font-family:var(--font-mono);">${tr('sos.title', 'EMERGENCY SOS')}</div><div style="width:74px;height:74px;border-radius:50%;margin:16px auto;background:radial-gradient(circle at 35% 30%,#ff9a9a,#E5484D,#7f1d1d);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;">SOS</div><div style="background:#1B2A31;padding:9px;border-radius:10px;text-align:center;margin-top:auto;">SMS • WhatsApp • 112</div>`
     ];
     let i = 0, vis = true;
     const render = () => {
       if (!vis || document.hidden) return;
-      el.innerHTML = screens[i];
+      const screens = buildScreens();
+      el.innerHTML = screens[i % screens.length];
       i = (i + 1) % screens.length;
     };
     render();
+    window.addEventListener('safecity:langchange', () => {
+      const screens = buildScreens();
+      el.innerHTML = screens[(i + screens.length - 1) % screens.length];
+    });
     if (!prefersReduced) {
       if ('IntersectionObserver' in window) new IntersectionObserver((es) => { vis = es[0].isIntersecting; }).observe(el);
       setInterval(render, 4000);

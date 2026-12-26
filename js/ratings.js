@@ -73,7 +73,7 @@ function initRatingForm() {
     e.preventDefault();
 
     if (!Auth.isAuthenticated) {
-      SafeCity.showToast('Please sign in to submit a road rating.', 'warning');
+      SafeCity.showToast((window.I18N && window.I18N.t) ? window.I18N.t('rate.need_login') : 'Please sign in to submit a road rating.', 'warning');
       setTimeout(() => {
         window.location.href = 'login.html?redirect=rate.html';
       }, 1000);
@@ -85,7 +85,7 @@ function initRatingForm() {
     const pVal = parseInt(formData.get('pavement_rating'), 10);
     const fVal = parseInt(formData.get('footfall_rating'), 10);
     if (!(lVal >= 1 && lVal <= 5) || !(pVal >= 1 && pVal <= 5) || !(fVal >= 1 && fVal <= 5)) {
-      SafeCity.showToast('Please select star ratings for Lighting, Pavement, and Crowd / footfall (1–5).', 'warning');
+      SafeCity.showToast((window.I18N && window.I18N.t) ? window.I18N.t('rate.need_stars') : 'Please select star ratings for Lighting, Pavement, and Crowd / footfall (1–5).', 'warning');
       return;
     }
 
@@ -123,7 +123,8 @@ async function loadRoadRatings() {
     if (!container) return;
 
     if (reviews.length === 0) {
-      container.innerHTML = '<div style="color: var(--text-muted); padding: 1.5rem; text-align: center;">No ratings recorded yet. Be the first to rate a road!</div>';
+      const msg = (window.I18N && window.I18N.t) ? window.I18N.t('rate.empty') : 'No ratings recorded yet. Be the first to rate a road!';
+      container.innerHTML = `<div style="color: var(--text-muted); padding: 1.5rem; text-align: center;">${msg}</div>`;
       return;
     }
 

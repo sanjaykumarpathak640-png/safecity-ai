@@ -11,6 +11,11 @@ let polylineRouteB = null;
 let startMarker = null;
 let endMarker = null;
 let complaintMarkers = [];
+let lastScoredRoutes = null;
+
+function tr(k, fb) {
+  return (window.I18N && window.I18N.t) ? window.I18N.t(k) : fb;
+}
 
 function safeEscape(str) {
   if (typeof SafeCity !== 'undefined' && typeof SafeCity.escape === 'function') {
@@ -84,6 +89,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   initFormEvents();
   fetchAndCompareRoutes();
+  window.addEventListener('safecity:langchange', () => {
+    if (lastScoredRoutes && lastScoredRoutes.length) {
+      fetchAndCompareRoutes();
+    }
+  });
 });
 
 function initRouteMap() {
@@ -293,7 +303,7 @@ async function fetchAndCompareRoutes() {
         if (osrmData.routes && osrmData.routes.length > 0) {
           liveRoutes = await processOsrmRoutes(osrmData.routes);
           if (statusBadge) {
-            statusBadge.innerHTML = '<span class="pulse-dot"></span> Live OSRM Routing Active';
+            statusBadge.innerHTML = `<span class="pulse-dot"></span> ${tr('route.status_osrm', 'Live OSRM Routing Active')}`;
             statusBadge.style.color = '#34d399';
           }
         }
@@ -312,7 +322,7 @@ async function fetchAndCompareRoutes() {
 
     // Fallback: score Patna stored corridors with the exact same unbiased engine
     if (statusBadge) {
-      statusBadge.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Patna Demonstration Corridors Active';
+      statusBadge.innerHTML = `<i class="fa-solid fa-shield-halved"></i> ${tr('route.status_demo', 'Patna Demonstration Corridors Active')}`;
       statusBadge.style.color = 'var(--accent-cyan-light)';
     }
 
@@ -340,7 +350,7 @@ async function fetchAndCompareRoutes() {
   } finally {
     if (compareBtn) {
       compareBtn.disabled = false;
-      compareBtn.innerHTML = '<i class="fa-solid fa-code-compare"></i> Compare Route Safety';
+      compareBtn.innerHTML = `<i class="fa-solid fa-code-compare"></i> <span data-i18n="route.compare_btn">${tr('route.compare_btn', 'Compare Route Safety')}</span>`;
     }
   }
 }
@@ -537,6 +547,7 @@ function renderRouteMap(routes) {
 }
 
 function renderComparisonCards(routes) {
+  lastScoredRoutes = routes;
   const container = document.getElementById('route-comparison-cards');
   if (!container) return;
 
@@ -546,7 +557,7 @@ function renderComparisonCards(routes) {
     html += `
       <div class="card" style="grid-column: 1 / -1; padding: 0.9rem 1.25rem; border-color: rgba(6, 182, 212, 0.35); background: rgba(6, 182, 212, 0.08); font-size: 0.875rem; color: var(--text-secondary);">
         <i class="fa-solid fa-circle-info" style="color: var(--accent-cyan);"></i>
-        <strong>Only one road route found for this trip.</strong> Showing its full 7-factor safety breakdown below.
+        <strong>${tr('route.single_notice', 'Only one road route found for this trip.')}</strong> ${tr('route.single_sub', 'Showing its full 7-factor safety breakdown below.')}
       </div>
     `;
   }
@@ -560,7 +571,7 @@ function renderComparisonCards(routes) {
       noticeHtml = `
         <div style="background: rgba(16, 185, 129, 0.14); border: 1px solid var(--color-safe); padding: 0.85rem 1.1rem; border-radius: var(--radius-md); font-size: 0.85rem; color: #a7f3d0; margin-bottom: 1.25rem;">
           <i class="fa-solid fa-bolt-lightning" style="color: var(--color-safe); margin-right: 0.4rem;"></i>
-          <strong>Road condition data updated following an officer-reviewed repair record:</strong><br>
+          <strong>${tr('route.recalc_heading', 'Road condition data updated following an officer-reviewed repair record:')}</strong><br>
           ${safeEscape(r.recalculation_notices[0].reason)}
         </div>
       `;
@@ -573,7 +584,7 @@ function renderComparisonCards(routes) {
           <div>
             <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
               <span class="badge ${isSafer ? 'badge-fixed' : 'badge-progress'}">${safeEscape(r.route_name)}</span>
-              ${isSafer ? '<span class="badge badge-fixed"><i class="fa-solid fa-shield-heart"></i> Safer Route</span>' : '<span class="badge badge-medium">Alternate</span>'}
+              ${isSafer ? `<span class="badge badge-fixed"><i class="fa-solid fa-shield-heart"></i> ${tr('route.safer_badge', 'Safer Route')}</span>` : `<span class="badge badge-medium">${tr('route.alt_badge', 'Alternate')}</span>`}
             </div>
             <h3 style="font-size: 1.3rem; font-weight: 700; margin-top: 0.4rem;">${safeEscape(r.title)}</h3>
             <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.2rem;">${safeEscape(r.summary)}</p>
@@ -581,24 +592,24 @@ function renderComparisonCards(routes) {
           
           <div class="score-circle ${scoreClass}">
             <div style="font-size: 1.75rem; line-height: 1;">${r.safety_score}</div>
-            <div style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700; opacity: 0.85;">Score</div>
+            <div style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700; opacity: 0.85;">${tr('route.score_word', 'Score')}</div>
           </div>
         </div>
 
         <div style="display: flex; gap: 1.5rem; padding: 0.95rem 0; border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); margin-bottom: 1.35rem; font-size: 0.925rem; flex-wrap: wrap;">
-          <div><i class="fa-solid fa-road" style="color: var(--accent-cyan-light);"></i> Distance: <strong>${r.distance_km} km</strong></div>
-          <div><i class="fa-solid fa-clock" style="color: var(--accent-cyan-light);"></i> Duration: <strong>~${r.duration_minutes} mins</strong></div>
-          <div><i class="fa-solid fa-triangle-exclamation" style="color: var(--color-caution);"></i> Active Issues (300 m): <strong>${r.complaints ? r.complaints.length : 0}</strong></div>
+          <div><i class="fa-solid fa-road" style="color: var(--accent-cyan-light);"></i> ${tr('route.dist_label', 'Distance:')} <strong>${r.distance_km} km</strong></div>
+          <div><i class="fa-solid fa-clock" style="color: var(--accent-cyan-light);"></i> ${tr('route.dur_label', 'Duration:')} <strong>~${r.duration_minutes} ${tr('route.mins', 'mins')}</strong></div>
+          <div><i class="fa-solid fa-triangle-exclamation" style="color: var(--color-caution);"></i> ${tr('route.issues_label', 'Active Issues (300 m):')} <strong>${r.complaints ? r.complaints.length : 0}</strong></div>
         </div>
 
         <h4 style="font-size: 0.95rem; margin-bottom: 0.85rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.45rem;">
-          <i class="fa-solid fa-sliders" style="color: var(--accent-cyan);"></i> Explainable 7-Factor Breakdown
+          <i class="fa-solid fa-sliders" style="color: var(--accent-cyan);"></i> ${tr('route.breakdown_title', 'Explainable 7-Factor Breakdown')}
         </h4>
         <div id="factors-${r.route_name.replace(/\s+/g, '-')}"></div>
 
         <div style="margin-top: 1.5rem;">
           <button onclick="startJourneyWithRoute('${safeEscape(r.route_name)}', ${r.safety_score})" class="btn ${isSafer ? 'btn-primary' : 'btn-secondary'}" style="width: 100%;">
-            <i class="fa-solid fa-paper-plane"></i> Start Safe Journey on ${safeEscape(r.route_name)}
+            <i class="fa-solid fa-paper-plane"></i> ${tr('route.start_journey', 'Start Safe Journey on')} ${safeEscape(r.route_name)}
           </button>
         </div>
       </div>

@@ -10,6 +10,10 @@ let sharedMap = null;
 let sharedMarker = null;
 let sharedPollId = null;
 
+function tr(k, fb) {
+  return (window.I18N && window.I18N.t) ? window.I18N.t(k) : fb;
+}
+
 function stopJourneyGps() {
   if (journeyWatchId !== null && navigator.geolocation) {
     navigator.geolocation.clearWatch(journeyWatchId);
@@ -93,7 +97,8 @@ async function initJourneyMonitor() {
       const note = document.createElement('div');
       note.id = 'jrn-demo-note';
       note.style.cssText = 'font-size:0.78rem;color:var(--text-muted);margin-top:0.5rem;';
-      note.textContent = 'Demo mode: live sharing works fully with the PHP backend (this link works in the same browser).';
+      note.setAttribute('data-i18n', 'jrn.demo_note');
+      note.textContent = tr('jrn.demo_note', 'Demo mode: live sharing works fully with the PHP backend (this link works in the same browser).');
       shareInput.parentNode?.insertAdjacentElement('afterend', note);
     }
 
@@ -201,8 +206,8 @@ async function initSharedJourneyView() {
       container.innerHTML = `
         <div class="card" style="text-align: center; padding: 3rem;">
           <div style="font-size: 3rem; color: var(--color-danger); margin-bottom: 1rem;"><i class="fa-solid fa-link-slash"></i></div>
-          <h3>Missing or Invalid Link</h3>
-          <p style="color: var(--text-secondary); margin-top: 0.5rem;">No journey security token provided in this URL.</p>
+          <h3 data-i18n="shj.invalid_t">${tr('shj.invalid_t', 'Missing or Invalid Link')}</h3>
+          <p data-i18n="shj.invalid_d" style="color: var(--text-secondary); margin-top: 0.5rem;">${tr('shj.invalid_d', 'No journey security token provided in this URL.')}</p>
         </div>
       `;
     }
@@ -212,25 +217,25 @@ async function initSharedJourneyView() {
   try {
     const res = await API.get('php/get_shared_journey.php', { token });
     if (!res || !res.success || !res.data || !res.data.journey_code) {
-      throw new Error((res && res.message) || 'This journey link is invalid, revoked or expired.');
+      throw new Error((res && res.message) || tr('shj.unavail_d', 'This journey link is invalid, revoked or expired.'));
     }
     const j = res.data;
 
     if (container) {
       const isCompleted = j.status === 'completed';
       const statusBadge = isCompleted
-        ? '<span class="badge badge-fixed"><i class="fa-solid fa-circle-check"></i> Safely Arrived</span>'
-        : '<span class="badge badge-progress"><i class="fa-solid fa-person-walking"></i> Journey Active</span>';
+        ? `<span class="badge badge-fixed"><i class="fa-solid fa-circle-check"></i> ${tr('shj.arrived', 'Safely Arrived')}</span>`
+        : `<span class="badge badge-progress"><i class="fa-solid fa-person-walking"></i> ${tr('shj.active', 'Journey Active')}</span>`;
       const demoNote = j.is_demo_mode
-        ? '<div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.75rem;">Demo mode: live sharing works fully with the PHP backend.</div>'
+        ? `<div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.75rem;" data-i18n="jrn.demo_note">${tr('jrn.demo_note', 'Demo mode: live sharing works fully with the PHP backend.')}</div>`
         : '';
 
       container.innerHTML = `
         <div class="card" style="max-width: 600px; margin: 2rem auto; padding: 2rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
             <div>
-              <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Trusted Contact Live View</div>
-              <h2 style="font-size: 1.5rem; font-weight: 800;">${SafeCity.escape(j.traveler_name || 'Traveler')}'s Journey</h2>
+              <div data-i18n="shj.live_lbl" style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">${tr('shj.live_lbl', 'Trusted Contact Live View')}</div>
+              <h2 style="font-size: 1.5rem; font-weight: 800;">${SafeCity.escape(j.traveler_name || 'Traveler')}</h2>
             </div>
             ${statusBadge}
           </div>
@@ -239,7 +244,7 @@ async function initSharedJourneyView() {
             <div style="display: flex; gap: 0.75rem; align-items: center;">
               <i class="fa-solid fa-circle-dot" style="color: var(--accent-cyan); font-size: 1.25rem;"></i>
               <div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Departed From</div>
+                <div data-i18n="shj.departed" style="font-size: 0.75rem; color: var(--text-muted);">${tr('shj.departed', 'Departed From')}</div>
                 <div style="font-weight: 600;">${SafeCity.escape(j.start_location || 'Origin')}</div>
               </div>
             </div>
@@ -247,30 +252,30 @@ async function initSharedJourneyView() {
             <div style="display: flex; gap: 0.75rem; align-items: center;">
               <i class="fa-solid fa-location-dot" style="color: var(--color-safe); font-size: 1.25rem;"></i>
               <div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Destination</div>
+                <div data-i18n="shj.dest" style="font-size: 0.75rem; color: var(--text-muted);">${tr('shj.dest', 'Destination')}</div>
                 <div style="font-weight: 600;">${SafeCity.escape(j.destination_location || 'Destination')}</div>
               </div>
             </div>
 
             <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-top: 0.5rem;">
               <div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Route Taken</div>
+                <div data-i18n="shj.route" style="font-size: 0.75rem; color: var(--text-muted);">${tr('shj.route', 'Route Taken')}</div>
                 <div style="font-weight: 700; color: var(--accent-cyan);">${SafeCity.escape(j.selected_route || 'Route A')}</div>
               </div>
               <div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Safety Score</div>
+                <div data-i18n="shj.score" style="font-size: 0.75rem; color: var(--text-muted);">${tr('shj.score', 'Safety Score')}</div>
                 <div style="font-weight: 700; color: var(--color-safe);">${Number(j.route_safety_score || 0).toFixed(1)}/100</div>
               </div>
               <div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Elapsed Time</div>
-                <div style="font-weight: 700;">${Number(j.elapsed_minutes || 0)} mins</div>
+                <div data-i18n="shj.elapsed" style="font-size: 0.75rem; color: var(--text-muted);">${tr('shj.elapsed', 'Elapsed Time')}</div>
+                <div style="font-weight: 700;">${Number(j.elapsed_minutes || 0)} ${tr('route.mins', 'mins')}</div>
               </div>
             </div>
           </div>
 
           <div id="shared-live-map-wrap" style="margin:1rem 0;">
             <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.35rem;font-family:var(--font-mono);" id="shared-last-updated">
-              ${j.last_update ? 'Last updated: ' + SafeCity.formatDate(j.last_update) : 'Waiting for traveller GPS check-in...'}
+              ${j.last_update ? tr('shj.last_upd', 'Last updated:') + ' ' + SafeCity.formatDate(j.last_update) : tr('shj.waiting_gps', 'Waiting for traveller GPS check-in...')}
             </div>
             <div id="shared-journey-map" style="width:100%;height:220px;border-radius:12px;border:1px solid var(--border-color);overflow:hidden;"></div>
           </div>
@@ -278,7 +283,7 @@ async function initSharedJourneyView() {
           <div class="demo-disclaimer-box" style="margin-top: 1rem;">
             <i class="fa-solid fa-shield-halved" style="font-size: 1.25rem; flex-shrink: 0;"></i>
             <div>
-              <strong>Privacy-Preserving Tracking:</strong>
+              <strong data-i18n="shj.priv_title">${tr('shj.priv_title', 'Privacy-Preserving Tracking:')}</strong>
               ${SafeCity.escape(j.disclaimer || 'Verified journey status milestones only.')}
               ${demoNote}
             </div>
@@ -320,9 +325,9 @@ async function initSharedJourneyView() {
           <div style="font-size: 3rem; color: var(--color-caution); margin-bottom: 1rem;">
             <i class="fa-solid fa-clock"></i>
           </div>
-          <h3>Tracking Link Unavailable</h3>
+          <h3 data-i18n="shj.unavail_t">${tr('shj.unavail_t', 'Tracking Link Unavailable')}</h3>
           <p style="color: var(--text-secondary); margin-top: 0.5rem;">
-            ${SafeCity.escape(err.message || 'This journey link has either expired or been revoked by the traveler.')}
+            ${SafeCity.escape(err.message || tr('shj.unavail_d', 'This journey link has either expired or been revoked by the traveler.'))}
           </p>
         </div>
       `;

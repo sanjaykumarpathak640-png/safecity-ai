@@ -50,9 +50,10 @@ const SafeCity = {
     btn.id = 'btn-reset-demo-data';
     btn.className = 'btn btn-sm btn-secondary';
     btn.style.cssText = 'font-size: 0.725rem; padding: 0.25rem 0.65rem; opacity: 0.85;';
-    btn.innerHTML = '<i class="fa-solid fa-rotate-left"></i> Reset demo data';
+    btn.innerHTML = '<i class="fa-solid fa-rotate-left"></i> <span data-i18n="nav.reset_demo">' + ((window.I18N && I18N.t) ? I18N.t('nav.reset_demo') : 'Reset demo data') + '</span>';
     btn.addEventListener('click', () => {
-      if (confirm('Reset all local demo complaints, route scores, ratings, and sessions back to the original Patna seed data?')) {
+      const msg = (window.I18N && I18N.t) ? I18N.t('nav.reset_confirm') : 'Reset all local demo complaints, route scores, ratings, and sessions back to the original Patna seed data?';
+      if (confirm(msg)) {
         API.resetDemoData();
       }
     });
@@ -163,35 +164,37 @@ const SafeCity = {
   },
 
   getCategoryLabel(category) {
+    const tr = (k, fb) => (window.I18N && window.I18N.t) ? window.I18N.t(k) : fb;
     const labels = {
-      pothole: 'Pothole / Road Damage',
-      broken_streetlight: 'Broken Streetlight',
-      garbage: 'Garbage Accumulation',
-      waterlogging: 'Monsoon Waterlogging',
-      damaged_footpath: 'Damaged Footpath',
-      drainage: 'Drainage / Open Manhole',
-      other: 'Other Civic Issue'
+      pothole: tr('cat.pothole', 'Pothole / Road Damage'),
+      broken_streetlight: tr('cat.broken_streetlight', 'Broken Streetlight'),
+      garbage: tr('cat.garbage', 'Garbage Accumulation'),
+      waterlogging: tr('cat.waterlogging', 'Monsoon Waterlogging'),
+      damaged_footpath: tr('cat.damaged_footpath', 'Damaged Footpath'),
+      drainage: tr('cat.drainage', 'Drainage / Open Manhole'),
+      other: tr('cat.other', 'Other Civic Issue')
     };
     return labels[category] || category;
   },
 
   getStatusBadge(status) {
-    const tr = (k) => (window.I18N && window.I18N.t) ? window.I18N.t(k) : k;
+    const tr = (k, fb) => (window.I18N && window.I18N.t) ? window.I18N.t(k) : fb;
     const badges = {
-      pending: `<span class="badge badge-pending"><i class="fa-solid fa-clock"></i> ${tr('Pending')}</span>`,
-      in_progress: `<span class="badge badge-progress"><i class="fa-solid fa-screwdriver-wrench"></i> ${tr('In Progress')}</span>`,
-      fixed: `<span class="badge badge-fixed"><i class="fa-solid fa-circle-check"></i> ${tr('Fixed')}</span>`,
-      rejected: `<span class="badge badge-low"><i class="fa-solid fa-ban"></i> ${tr('Rejected')}</span>`
+      pending: `<span class="badge badge-pending"><i class="fa-solid fa-clock"></i> ${tr('status.pending', 'Pending')}</span>`,
+      in_progress: `<span class="badge badge-progress"><i class="fa-solid fa-screwdriver-wrench"></i> ${tr('status.in_progress', 'In Progress')}</span>`,
+      fixed: `<span class="badge badge-fixed"><i class="fa-solid fa-circle-check"></i> ${tr('status.fixed', 'Fixed')}</span>`,
+      rejected: `<span class="badge badge-low"><i class="fa-solid fa-ban"></i> ${tr('status.rejected', 'Rejected')}</span>`
     };
     return badges[status] || `<span class="badge badge-low">${status}</span>`;
   },
 
   getPriorityBadge(level) {
+    const tr = (k, fb) => (window.I18N && window.I18N.t) ? window.I18N.t(k) : fb;
     const badges = {
-      Critical: '<span class="badge badge-critical"><i class="fa-solid fa-fire"></i> Critical</span>',
-      High: '<span class="badge badge-high"><i class="fa-solid fa-arrow-up"></i> High</span>',
-      Medium: '<span class="badge badge-medium">Medium</span>',
-      Low: '<span class="badge badge-low">Low</span>'
+      Critical: `<span class="badge badge-critical"><i class="fa-solid fa-fire"></i> ${tr('priority.Critical', 'Critical')}</span>`,
+      High: `<span class="badge badge-high"><i class="fa-solid fa-arrow-up"></i> ${tr('priority.High', 'High')}</span>`,
+      Medium: `<span class="badge badge-medium">${tr('priority.Medium', 'Medium')}</span>`,
+      Low: `<span class="badge badge-low">${tr('priority.Low', 'Low')}</span>`
     };
     return badges[level] || `<span class="badge badge-low">${level}</span>`;
   }

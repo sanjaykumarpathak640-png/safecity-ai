@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Track Civic Complaint — SafeCity AI</title>
+  <title data-i18n="track.page_title">Track Civic Complaint — SafeCity AI</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
   <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.min.css?v=20261226g">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226h">
 </head>
 <body>
 
@@ -62,26 +62,26 @@
   <main class="main-content">
     <div class="page-header" style="text-align: center; max-width: 680px; margin: 0 auto 2.5rem;">
       <h1 class="page-title" style="justify-content: center;">
-        <i class="fa-solid fa-magnifying-glass-location" style="color: var(--accent-cyan);"></i> Public Complaint Tracking
+        <i class="fa-solid fa-magnifying-glass-location" style="color: var(--accent-cyan);"></i> <span data-i18n="track.title">Public Complaint Tracking</span>
       </h1>
-      <p class="page-subtitle">
+      <p class="page-subtitle" data-i18n="track.subtitle">
         Enter your unique Complaint ID to check real-time verification status, audit logs, and repair evidence.
       </p>
 
       <!-- Search Input -->
       <form id="track-form" style="display: flex; gap: 0.5rem; margin-top: 1.5rem;">
-        <input type="text" id="track-input" class="form-input" placeholder="e.g. SC-2026-1001" style="font-family: var(--font-mono); font-size: 1.1rem; padding: 0.85rem 1.25rem;" required>
+        <input type="text" id="track-input" class="form-input" placeholder="e.g. SC-2026-1001" data-i18n-placeholder="track.placeholder" style="font-family: var(--font-mono); font-size: 1.1rem; padding: 0.85rem 1.25rem;" required>
         <button type="submit" id="btn-track" class="btn btn-primary btn-lg">
-          <i class="fa-solid fa-magnifying-glass"></i> Track Issue
+          <i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="track.btn">Track Issue</span>
         </button>
       </form>
 
       <!-- Quick Demo Code Pills -->
       <div style="display: flex; justify-content: center; align-items: center; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; font-size: 0.825rem; color: var(--text-muted);">
-        <span>Quick Samples:</span>
-        <button onclick="lookupComplaint('SC-2026-1001')" class="btn btn-sm btn-secondary" style="font-family: var(--font-mono);">SC-2026-1001 (Pothole)</button>
-        <button onclick="lookupComplaint('SC-2026-1002')" class="btn btn-sm btn-secondary" style="font-family: var(--font-mono);">SC-2026-1002 (Streetlight)</button>
-        <button onclick="lookupComplaint('SC-2026-1004')" class="btn btn-sm btn-secondary" style="font-family: var(--font-mono);">SC-2026-1004 (Fixed)</button>
+        <span data-i18n="track.samples_label">Quick Samples:</span>
+        <button onclick="lookupComplaint('SC-2026-1001')" data-i18n="track.sample_pothole" class="btn btn-sm btn-secondary" style="font-family: var(--font-mono);">SC-2026-1001 (Pothole)</button>
+        <button onclick="lookupComplaint('SC-2026-1002')" data-i18n="track.sample_light" class="btn btn-sm btn-secondary" style="font-family: var(--font-mono);">SC-2026-1002 (Streetlight)</button>
+        <button onclick="lookupComplaint('SC-2026-1004')" data-i18n="track.sample_fixed" class="btn btn-sm btn-secondary" style="font-family: var(--font-mono);">SC-2026-1004 (Fixed)</button>
       </div>
     </div>
 
@@ -89,8 +89,8 @@
     <div id="tracking-results">
       <div class="card" style="text-align: center; padding: 3rem 1.5rem; color: var(--text-secondary);">
         <i class="fa-solid fa-magnifying-glass" style="font-size: 2.5rem; color: var(--text-muted); margin-bottom: 1rem;"></i>
-        <h3 style="font-size: 1.15rem; margin-bottom: 0.25rem;">Ready to Track</h3>
-        <p style="font-size: 0.875rem; color: var(--text-muted);">
+        <h3 data-i18n="track.ready_title" style="font-size: 1.15rem; margin-bottom: 0.25rem;">Ready to Track</h3>
+        <p data-i18n="track.ready_desc" style="font-size: 0.875rem; color: var(--text-muted);">
           Enter any complaint code above or click a quick sample to view its live status timeline.
         </p>
       </div>
@@ -100,21 +100,21 @@
   <!-- Footer -->
   <footer class="footer">
     <div class="footer-bottom">
-      <div>&copy; 2026 SafeCity AI. Privacy-preserving public tracking endpoint.</div>
-      <div><a href="about.html" style="color: var(--text-muted);">Privacy Policy</a></div>
+      <div data-i18n="footer.track">&copy; 2026 SafeCity AI. Privacy-preserving public tracking endpoint.</div>
+      <div><a href="about.html" data-i18n="common.privacy" style="color: var(--text-muted);">Privacy Policy</a></div>
     </div>
   </footer>
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
-  <script src="js/api.js?v=20261226g" defer></script>
-  <script src="js/auth.js?v=20261226g" defer></script>
-  <script src="js/app.js?v=20261226g" defer></script>
-  <script src="js/map.js?v=20261226g" defer></script>
-  <script src="js/tracking.js?v=20261226g" defer></script>
-  <script src="js/desk3d.js?v=20261226g" defer></script>
-  <script src="js/home-fx.js?v=20261226g" defer></script>
-  <script src="js/i18n.js?v=20261226g" defer></script>
+  <script src="js/api.js?v=20261226h" defer></script>
+  <script src="js/auth.js?v=20261226h" defer></script>
+  <script src="js/app.js?v=20261226h" defer></script>
+  <script src="js/map.js?v=20261226h" defer></script>
+  <script src="js/tracking.js?v=20261226h" defer></script>
+  <script src="js/desk3d.js?v=20261226h" defer></script>
+  <script src="js/home-fx.js?v=20261226h" defer></script>
+  <script src="js/i18n.js?v=20261226h" defer></script>
 </body>
 </html>
 

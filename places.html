@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nearby Safe Places — SafeCity AI</title>
+  <title data-i18n="places.page_title">Nearby Safe Places — SafeCity AI</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
   <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.min.css?v=20261226g">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226h">
 </head>
 <body>
 
@@ -62,12 +62,12 @@
   <main class="main-content">
     <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
       <div>
-        <h1 class="page-title"><i class="fa-solid fa-hospital-user" style="color: var(--accent-cyan);"></i> Verified Public Safe Places</h1>
-        <p class="page-subtitle">Locate verified municipal police stations, 24/7 emergency hospitals, women safety kiosks, and help points anywhere</p>
+        <h1 class="page-title"><i class="fa-solid fa-hospital-user" style="color: var(--accent-cyan);"></i> <span data-i18n="places.title">Verified Public Safe Places</span></h1>
+        <p class="page-subtitle" data-i18n="places.subtitle">Locate verified municipal police stations, 24/7 emergency hospitals, women safety kiosks, and help points anywhere</p>
       </div>
       <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
         <button type="button" id="btn-places-loc" class="btn btn-primary">
-          <i class="fa-solid fa-location-crosshairs"></i> Use My GPS Location
+          <i class="fa-solid fa-location-crosshairs"></i> <span data-i18n="places.gps_btn">Use My GPS Location</span>
         </button>
       </div>
     </div>
@@ -78,14 +78,14 @@
         <div style="flex: 1; min-width: 280px; position: relative;">
           <div style="position: relative;">
             <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
-            <input type="text" id="places-search-input" class="form-input" style="padding-left: 2.5rem;" placeholder="Search any city, neighborhood, or landmark (e.g. Connaught Place Delhi, Patna, Bangalore, Bandra)..." autocomplete="off">
+            <input type="text" id="places-search-input" class="form-input" style="padding-left: 2.5rem;" placeholder="Search any city, neighborhood, or landmark..." data-i18n-placeholder="places.search_ph" autocomplete="off">
             <button type="button" id="btn-places-search-clear" style="display: none; position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
           </div>
           <div id="places-search-dropdown" class="autocomplete-dropdown" style="display: none;"></div>
         </div>
 
         <div style="display: flex; gap: 0.5rem; align-items: center;">
-          <label style="font-size: 0.85rem; color: var(--text-muted); white-space: nowrap;"><i class="fa-solid fa-bullseye"></i> Radius:</label>
+          <label style="font-size: 0.85rem; color: var(--text-muted); white-space: nowrap;"><i class="fa-solid fa-bullseye"></i> <span data-i18n="places.radius_lbl">Radius:</span></label>
           <select id="places-radius-select" class="form-select" style="width: auto; padding: 0.5rem 0.75rem; font-size: 0.875rem;">
             <option value="3000">3 km</option>
             <option value="5000" selected>5 km</option>
@@ -97,7 +97,7 @@
 
       <!-- Quick City Selector Pills -->
       <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center;">
-        <span style="font-size: 0.775rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-right: 0.25rem;">Quick Select:</span>
+        <span data-i18n="places.quick_lbl" style="font-size: 0.775rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-right: 0.25rem;">Quick Select:</span>
         <button type="button" class="btn btn-sm btn-outline city-preset-btn active" data-city="Patna" data-lat="25.5941" data-lng="85.1376">Patna</button>
         <button type="button" class="btn btn-sm btn-outline city-preset-btn" data-city="Bengaluru" data-lat="12.9716" data-lng="77.5946">Bengaluru</button>
         <button type="button" class="btn btn-sm btn-outline city-preset-btn" data-city="Delhi NCR" data-lat="28.6139" data-lng="77.2090">Delhi NCR</button>
@@ -112,22 +112,22 @@
       <div id="active-location-pill" style="margin-top: 0.75rem; padding: 0.5rem 0.85rem; background: var(--bg-surface); border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 0.825rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
         <div>
           <i class="fa-solid fa-location-dot" style="color: var(--accent-cyan);"></i>
-          <span id="active-location-text">Scanning safe places around: <strong>Patna, Bihar (25.5941, 85.1376)</strong></span>
+          <span id="active-location-text"><span data-i18n="places.scanning">Scanning safe places around:</span> <strong>Patna, Bihar (25.5941, 85.1376)</strong></span>
         </div>
         <div style="font-size: 0.775rem; color: var(--accent-cyan); display: flex; align-items: center; gap: 0.35rem;">
-          <i class="fa-solid fa-hand-pointer"></i> <span>Click anywhere on the map to search that area!</span>
+          <i class="fa-solid fa-hand-pointer"></i> <span data-i18n="places.click_hint">Click anywhere on the map to search that area!</span>
         </div>
       </div>
     </div>
 
     <!-- Filter Buttons Bar -->
     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
-      <button class="btn btn-sm btn-secondary filter-place-btn active" data-type="all">All Safe Places (<span id="count-all">0</span>)</button>
-      <button class="btn btn-sm btn-secondary filter-place-btn" data-type="police"><i class="fa-solid fa-shield-halved" style="color: #3b82f6;"></i> Police Stations</button>
-      <button class="btn btn-sm btn-secondary filter-place-btn" data-type="hospital"><i class="fa-solid fa-hospital" style="color: #ef4444;"></i> 24/7 Hospitals</button>
-      <button class="btn btn-sm btn-secondary filter-place-btn" data-type="women_help"><i class="fa-solid fa-person-shelter" style="color: #ec4899;"></i> Women Safety Booths</button>
-      <button class="btn btn-sm btn-secondary filter-place-btn" data-type="pharmacy"><i class="fa-solid fa-briefcase-medical" style="color: #10b981;"></i> 24/7 Pharmacies</button>
-      <button class="btn btn-sm btn-secondary filter-place-btn" data-type="fire_station"><i class="fa-solid fa-fire-extinguisher" style="color: #f97316;"></i> Fire Stations</button>
+      <button class="btn btn-sm btn-secondary filter-place-btn active" data-type="all"><span data-i18n="places.f_all">All Safe Places</span> (<span id="count-all">0</span>)</button>
+      <button class="btn btn-sm btn-secondary filter-place-btn" data-type="police"><i class="fa-solid fa-shield-halved" style="color: #3b82f6;"></i> <span data-i18n="places.f_police">Police Stations</span></button>
+      <button class="btn btn-sm btn-secondary filter-place-btn" data-type="hospital"><i class="fa-solid fa-hospital" style="color: #ef4444;"></i> <span data-i18n="places.f_hospital">24/7 Hospitals</span></button>
+      <button class="btn btn-sm btn-secondary filter-place-btn" data-type="women_help"><i class="fa-solid fa-person-shelter" style="color: #ec4899;"></i> <span data-i18n="places.f_women">Women Safety Booths</span></button>
+      <button class="btn btn-sm btn-secondary filter-place-btn" data-type="pharmacy"><i class="fa-solid fa-briefcase-medical" style="color: #10b981;"></i> <span data-i18n="places.f_pharmacy">24/7 Pharmacies</span></button>
+      <button class="btn btn-sm btn-secondary filter-place-btn" data-type="fire_station"><i class="fa-solid fa-fire-extinguisher" style="color: #f97316;"></i> <span data-i18n="places.f_fire">Fire Stations</span></button>
     </div>
 
     <!-- Map & Places List Grid -->
@@ -148,8 +148,8 @@
     <div class="demo-disclaimer-box">
       <i class="fa-solid fa-circle-check" style="font-size: 1.4rem; flex-shrink: 0; color: var(--color-safe);"></i>
       <div>
-        <strong>Verified Directory Standards:</strong>
-        SafeCity AI records only verified, staffed public assistance locations with confirmed physical infrastructure and working phone helplines. Data coordinates are cross-verified with municipal emergency registers.
+        <strong data-i18n="places.notice_title">Verified Directory Standards:</strong>
+        <span data-i18n="places.notice_body">SafeCity AI records only verified, staffed public assistance locations with confirmed physical infrastructure and working phone helplines. Data coordinates are cross-verified with municipal emergency registers.</span>
       </div>
     </div>
   </main>
@@ -157,20 +157,20 @@
   <!-- Footer -->
   <footer class="footer">
     <div class="footer-bottom">
-      <div>&copy; 2026 SafeCity AI Verified Civic Directory.</div>
-      <div><a href="about.html" style="color: var(--text-muted);">Disclaimer</a></div>
+      <div data-i18n="footer.places">&copy; 2026 SafeCity AI Verified Civic Directory.</div>
+      <div><a href="about.html" data-i18n="common.disclaimer_short" style="color: var(--text-muted);">Disclaimer</a></div>
     </div>
   </footer>
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
-  <script src="js/api.js?v=20261226g" defer></script>
-  <script src="js/auth.js?v=20261226g" defer></script>
-  <script src="js/app.js?v=20261226g" defer></script>
-  <script src="js/map.js?v=20261226g" defer></script>
-  <script src="js/places.js?v=20261226g" defer></script>
-  <script src="js/desk3d.js?v=20261226g" defer></script>
-  <script src="js/i18n.js?v=20261226g" defer></script>
+  <script src="js/api.js?v=20261226h" defer></script>
+  <script src="js/auth.js?v=20261226h" defer></script>
+  <script src="js/app.js?v=20261226h" defer></script>
+  <script src="js/map.js?v=20261226h" defer></script>
+  <script src="js/places.js?v=20261226h" defer></script>
+  <script src="js/desk3d.js?v=20261226h" defer></script>
+  <script src="js/i18n.js?v=20261226h" defer></script>
 </body>
 </html>
 

@@ -82,24 +82,27 @@ const Auth = {
   updateNavUI() {
     const authContainer = document.getElementById('nav-auth-container');
     if (!authContainer) return;
+    const tr = (k, fb) => (window.I18N && window.I18N.t) ? window.I18N.t(k) : fb;
 
     if (this.isAuthenticated && this.user) {
       const isAdmin = this.user.role === 'admin';
       const isOfficer = this.user.role === 'officer' || isAdmin;
-      const roleLabel = isAdmin ? 'Admin' : (isOfficer ? 'Officer' : 'Citizen');
+      const roleKey = isAdmin ? 'role.admin' : (isOfficer ? 'role.officer' : 'role.citizen');
+      const roleLabel = tr(roleKey, isAdmin ? 'Admin' : (isOfficer ? 'Officer' : 'Citizen'));
       const dashboardLink = isAdmin ? 'admin.html' : (isOfficer ? 'officer-dashboard.html' : 'dashboard.html');
-      const dashLabel = isAdmin ? 'Admin' : 'Dashboard';
+      const dashKey = isAdmin ? 'nav.admin' : 'nav.dashboard';
+      const dashLabel = tr(dashKey, isAdmin ? 'Admin' : 'Dashboard');
 
       authContainer.innerHTML = `
         <div style="display: flex; align-items: center; gap: 0.75rem;">
           <a href="${dashboardLink}" class="btn btn-sm btn-outline">
-            <i class="fa-solid fa-gauge"></i> ${dashLabel}
+            <i class="fa-solid fa-gauge"></i> <span data-i18n="${dashKey}">${dashLabel}</span>
           </a>
           <a href="profile.html" class="btn btn-sm btn-secondary" title="View Profile">
             <i class="fa-solid fa-user"></i> ${this.escape(this.user.name.split(' ')[0])}
-            <span class="brand-badge" style="margin-left: 0.25rem;">${roleLabel}</span>
+            <span class="brand-badge" style="margin-left: 0.25rem;" data-i18n="${roleKey}">${roleLabel}</span>
           </a>
-          <button onclick="Auth.logout()" class="btn btn-sm btn-secondary" title="Sign Out">
+          <button onclick="Auth.logout()" class="btn btn-sm btn-secondary" title="${tr('nav.logout', 'Sign Out')}">
             <i class="fa-solid fa-arrow-right-from-bracket"></i>
           </button>
         </div>
@@ -107,8 +110,8 @@ const Auth = {
     } else {
       authContainer.innerHTML = `
         <div style="display: flex; align-items: center; gap: 0.6rem;">
-          <a href="login.html" class="btn btn-sm btn-outline">Log In</a>
-          <a href="signup.html" class="btn btn-sm btn-primary">Sign Up</a>
+          <a href="login.html" class="btn btn-sm btn-outline" data-i18n="nav.login">${tr('nav.login', 'Log In')}</a>
+          <a href="signup.html" class="btn btn-sm btn-primary" data-i18n="nav.signup">${tr('nav.signup', 'Sign Up')}</a>
         </div>
       `;
     }

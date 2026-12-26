@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Safety Heatmap — SafeCity AI</title>
+  <title data-i18n="heat.page_title">Safety Heatmap — SafeCity AI</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
   <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.min.css?v=20261226g">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226h">
 </head>
 <body>
 
@@ -61,8 +61,8 @@
   <!-- Heatmap Workspace -->
   <main class="main-content">
     <div class="page-header" style="margin-bottom: 1.5rem;">
-      <h1 class="page-title"><i class="fa-solid fa-map-location-dot" style="color: var(--accent-cyan);"></i> City Safety & Infrastructure Heatmap</h1>
-      <p class="page-subtitle">Geographic visualization of reported civic hazards, verified emergency help points, and route corridor condition signals</p>
+      <h1 class="page-title"><i class="fa-solid fa-map-location-dot" style="color: var(--accent-cyan);"></i> <span data-i18n="heat.title">City Safety & Infrastructure Heatmap</span></h1>
+      <p class="page-subtitle" data-i18n="heat.subtitle">Geographic visualization of reported civic hazards, verified emergency help points, and route corridor condition signals</p>
     </div>
 
     <!-- Filter Controls Toolbar -->
@@ -71,20 +71,20 @@
         <div style="display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; font-size: 0.9rem;">
           <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
             <input type="checkbox" id="cb-complaints" class="heatmap-filter-checkbox" checked>
-            <span><i class="fa-solid fa-triangle-exclamation" style="color: #ef4444;"></i> Civic Complaints Layer</span>
+            <span><i class="fa-solid fa-triangle-exclamation" style="color: #ef4444;"></i> <span data-i18n="heat.l_comp">Civic Complaints Layer</span></span>
           </label>
           <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
             <input type="checkbox" id="cb-places" class="heatmap-filter-checkbox" checked>
-            <span><i class="fa-solid fa-shield-halved" style="color: #10b981;"></i> Verified Safe Places</span>
+            <span><i class="fa-solid fa-shield-halved" style="color: #10b981;"></i> <span data-i18n="heat.l_places">Verified Safe Places</span></span>
           </label>
           <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
             <input type="checkbox" id="cb-routes" class="heatmap-filter-checkbox" checked>
-            <span><i class="fa-solid fa-route" style="color: #06b6d4;"></i> Monitored Corridors</span>
+            <span><i class="fa-solid fa-route" style="color: #06b6d4;"></i> <span data-i18n="heat.l_routes">Monitored Corridors</span></span>
           </label>
         </div>
 
         <button onclick="loadHeatmapData()" class="btn btn-sm btn-secondary">
-          <i class="fa-solid fa-arrows-rotate"></i> Reload Layers
+          <i class="fa-solid fa-arrows-rotate"></i> <span data-i18n="heat.reload">Reload Layers</span>
         </button>
       </div>
     </div>
@@ -101,39 +101,39 @@
       <div style="display: flex; flex-direction: column; gap: 1rem;">
         <div class="card">
           <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
-            <i class="fa-solid fa-layer-group" style="color: var(--accent-cyan);"></i> Layer Legend
+            <i class="fa-solid fa-layer-group" style="color: var(--accent-cyan);"></i> <span data-i18n="heat.legend_title">Layer Legend</span>
           </h4>
 
           <div class="map-legend">
             <div class="legend-item">
               <div class="legend-dot" style="background: var(--color-safe);"></div>
               <div>
-                <strong style="color: var(--color-safe);">Green: Favorable Signals</strong>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Verified Police, Hospitals, & well-lit commercial zones</div>
+                <strong data-i18n="heat.lg_t" style="color: var(--color-safe);">Green: Favorable Signals</strong>
+                <div data-i18n="heat.lg_d" style="font-size: 0.75rem; color: var(--text-muted);">Verified Police, Hospitals, & well-lit commercial zones</div>
               </div>
             </div>
 
             <div class="legend-item">
               <div class="legend-dot" style="background: var(--color-caution);"></div>
               <div>
-                <strong style="color: var(--color-caution);">Yellow: Caution / Moderate</strong>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Level 2-3 reports: minor waterlogging or damaged footpaths</div>
+                <strong data-i18n="heat.ly_t" style="color: var(--color-caution);">Yellow: Caution / Moderate</strong>
+                <div data-i18n="heat.ly_d" style="font-size: 0.75rem; color: var(--text-muted);">Level 2-3 reports: minor waterlogging or damaged footpaths</div>
               </div>
             </div>
 
             <div class="legend-item">
               <div class="legend-dot" style="background: var(--color-warning);"></div>
               <div>
-                <strong style="color: var(--color-warning);">Orange: High Concern</strong>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Level 4 reports: non-functional streetlights & deep potholes</div>
+                <strong data-i18n="heat.lo_t" style="color: var(--color-warning);">Orange: High Concern</strong>
+                <div data-i18n="heat.lo_d" style="font-size: 0.75rem; color: var(--text-muted);">Level 4 reports: non-functional streetlights & deep potholes</div>
               </div>
             </div>
 
             <div class="legend-item">
               <div class="legend-dot" style="background: var(--color-danger);"></div>
               <div>
-                <strong style="color: var(--color-danger);">Red: Critical Hazard</strong>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Level 5 reports: open manholes or hazardous cave-ins</div>
+                <strong data-i18n="heat.lr_t" style="color: var(--color-danger);">Red: Critical Hazard</strong>
+                <div data-i18n="heat.lr_d" style="font-size: 0.75rem; color: var(--text-muted);">Level 5 reports: open manholes or hazardous cave-ins</div>
               </div>
             </div>
           </div>
@@ -141,12 +141,12 @@
 
         <div class="card" style="font-size: 0.85rem; line-height: 1.6;">
           <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-primary);">
-            <i class="fa-solid fa-circle-question" style="color: var(--accent-cyan);"></i> About the Data
+            <i class="fa-solid fa-circle-question" style="color: var(--accent-cyan);"></i> <span data-i18n="heat.about_title">About the Data</span>
           </h4>
-          <p style="color: var(--text-secondary); margin-bottom: 0.75rem;">
+          <p data-i18n="heat.about_p1" style="color: var(--text-secondary); margin-bottom: 0.75rem;">
             Radius halos represent the estimated physical buffer impact of reported infrastructure impediments.
           </p>
-          <div style="font-size: 0.775rem; color: var(--text-muted);">
+          <div data-i18n="heat.about_p2" style="font-size: 0.775rem; color: var(--text-muted);">
             Exact citizen travel trajectories and private user identities are strictly excluded from public map layers.
           </div>
         </div>
@@ -158,8 +158,8 @@
     <div class="demo-disclaimer-box" style="margin-bottom: 2rem;">
       <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.4rem; flex-shrink: 0;"></i>
       <div>
-        <strong>Transparent Methodology Notice:</strong>
-        Map layers represent informational civic infrastructure observations submitted by citizens and municipal crews. They do not constitute crime-risk classifications or predict personal safety.
+        <strong data-i18n="heat.notice_title">Transparent Methodology Notice:</strong>
+        <span data-i18n="heat.notice_body">Map layers represent informational civic infrastructure observations submitted by citizens and municipal crews. They do not constitute crime-risk classifications or predict personal safety.</span>
       </div>
     </div>
   </main>
@@ -167,21 +167,21 @@
   <!-- Footer -->
   <footer class="footer">
     <div class="footer-bottom">
-      <div>&copy; 2026 SafeCity AI Heatmap. Powered by Leaflet & OpenStreetMap.</div>
-      <div><a href="about.html" style="color: var(--text-muted);">Safety Disclaimer</a></div>
+      <div data-i18n="footer.heatmap">&copy; 2026 SafeCity AI Heatmap. Powered by Leaflet & OpenStreetMap.</div>
+      <div><a href="about.html" data-i18n="common.disclaimer" style="color: var(--text-muted);">Safety Disclaimer</a></div>
     </div>
   </footer>
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
-  <script src="js/api.js?v=20261226g" defer></script>
-  <script src="js/auth.js?v=20261226g" defer></script>
-  <script src="js/app.js?v=20261226g" defer></script>
-  <script src="js/map.js?v=20261226g" defer></script>
-  <script src="js/safety-score.js?v=20261226g" defer></script>
-  <script src="js/heatmap.js?v=20261226g" defer></script>
-  <script src="js/desk3d.js?v=20261226g" defer></script>
-  <script src="js/i18n.js?v=20261226g" defer></script>
+  <script src="js/api.js?v=20261226h" defer></script>
+  <script src="js/auth.js?v=20261226h" defer></script>
+  <script src="js/app.js?v=20261226h" defer></script>
+  <script src="js/map.js?v=20261226h" defer></script>
+  <script src="js/safety-score.js?v=20261226h" defer></script>
+  <script src="js/heatmap.js?v=20261226h" defer></script>
+  <script src="js/desk3d.js?v=20261226h" defer></script>
+  <script src="js/i18n.js?v=20261226h" defer></script>
 </body>
 </html>
 

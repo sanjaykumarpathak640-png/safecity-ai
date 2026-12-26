@@ -15,9 +15,21 @@ document.addEventListener('DOMContentLoaded', () => {
   initFormSubmit();
 });
 
+function tr(k, fb, vars) {
+  return (window.I18N && window.I18N.t) ? window.I18N.t(k, vars) : fb;
+}
+
 function initSeverityPicker() {
   const buttons = document.querySelectorAll('.severity-btn');
   const hiddenInput = document.getElementById('complaint-severity');
+
+  const updateDesc = (val) => {
+    const descBox = document.getElementById('severity-desc-box');
+    if (descBox) {
+      descBox.setAttribute('data-i18n', 'report.sev_d' + val);
+      descBox.textContent = tr('report.sev_d' + val, '');
+    }
+  };
 
   buttons.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -25,18 +37,7 @@ function initSeverityPicker() {
       btn.classList.add('active');
       const val = btn.getAttribute('data-level');
       if (hiddenInput) hiddenInput.value = val;
-
-      const descBox = document.getElementById('severity-desc-box');
-      if (descBox) {
-        const descs = {
-          '1': 'Level 1: Minor cosmetic civic issue with negligible traffic or pedestrian impact.',
-          '2': 'Level 2: Low concern; requires routine maintenance during scheduled ward cycles.',
-          '3': 'Level 3: Moderate impediment; affects sidewalk or roadway flow.',
-          '4': 'Level 4: High safety concern; severe pothole or dark unlit street causing active risk.',
-          '5': 'Level 5: Critical emergency hazard; open manhole, fallen live wire, or road cave-in.'
-        };
-        descBox.textContent = descs[val] || '';
-      }
+      updateDesc(val);
     });
   });
 }
@@ -293,11 +294,11 @@ function initAiAssist() {
       const explanationText = document.getElementById('ai-explanation');
 
       if (engineBadge) {
-        engineBadge.textContent = data.is_ai_model ? '✨ Gemini AI' : 'Rule engine (offline)';
+        engineBadge.textContent = data.is_ai_model ? '✨ ' + tr('report.ai_engine_gemini', 'Gemini AI') : tr('report.ai_engine_offline', 'Rule engine (offline)');
         engineBadge.className = data.is_ai_model ? 'badge badge-progress' : 'badge badge-medium';
       }
       if (suggestedCat) suggestedCat.textContent = SafeCity.getCategoryLabel(data.suggested_category);
-      if (suggestedSev) suggestedSev.textContent = `Severity Level ${data.suggested_severity} / 5`;
+      if (suggestedSev) suggestedSev.textContent = tr('report.ai_sev_fmt', `Severity Level ${data.suggested_severity} / 5`, { lvl: data.suggested_severity });
       if (suggestedTitle) suggestedTitle.textContent = data.suggested_title;
       if (suggestedDesc) suggestedDesc.textContent = data.refined_description;
       if (explanationText) explanationText.textContent = data.explanation;
@@ -431,14 +432,14 @@ function showDuplicatePrompt(dup, formData, form, submitBtn) {
     form.parentNode.insertBefore(box, form.nextSibling);
   }
   box.innerHTML = `
-    <div style="font-weight:700;margin-bottom:0.4rem;">This looks already reported: <span style="font-family:var(--font-mono);color:#fff;">${SafeCity.escape(dup.existing_code)}</span> (${SafeCity.escape(dup.existing_status)}). Add your support instead?</div>
-    <div style="font-size:0.82rem;color:var(--cream);margin-bottom:0.75rem;">${SafeCity.escape(dup.existing_title || '')} &bull; Current supporters: ${Number(dup.supporters_count || 0)}</div>
+    <div style="font-weight:700;margin-bottom:0.4rem;">${tr('report.dup_heading', 'This looks already reported:')} <span style="font-family:var(--font-mono);color:#fff;">${SafeCity.escape(dup.existing_code)}</span> (${SafeCity.escape(tr('status.' + dup.existing_status, dup.existing_status))}). ${tr('report.dup_ask', 'Add your support instead?')}</div>
+    <div style="font-size:0.82rem;color:var(--cream);margin-bottom:0.75rem;">${SafeCity.escape(dup.existing_title || '')} &bull; ${tr('report.dup_supporters', 'Current supporters:')} ${Number(dup.supporters_count || 0)}</div>
     <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
-      <button type="button" id="btn-dup-support" class="btn btn-primary btn-sm">Support this complaint (+1)</button>
-      <button type="button" id="btn-dup-force" class="btn btn-outline btn-sm">Submit anyway</button>
+      <button type="button" id="btn-dup-support" class="btn btn-primary btn-sm">${tr('report.dup_support_btn', 'Support this complaint (+1)')}</button>
+      <button type="button" id="btn-dup-force" class="btn btn-outline btn-sm">${tr('report.dup_force_btn', 'Submit anyway')}</button>
     </div>`;
   submitBtn.disabled = false;
-  submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Complaint';
+  submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> <span data-i18n="report.submit_btn">${tr('report.submit_btn', 'Submit Complaint')}</span>`;
 
   document.getElementById('btn-dup-support').onclick = async () => {
     try {

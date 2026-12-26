@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Municipal Officer Dashboard — SafeCity AI</title>
+  <title data-i18n="off.page_title">Municipal Officer Dashboard — SafeCity AI</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
   <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.min.css?v=20261226g">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226h">
 </head>
 <body>
 
@@ -63,17 +63,17 @@
     <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
       <div>
         <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
-          <span class="badge badge-progress"><i class="fa-solid fa-building-columns"></i> <span id="officer-dept-label">Municipal Engineering Division</span></span>
+          <span class="badge badge-progress"><i class="fa-solid fa-building-columns"></i> <span id="officer-dept-label" data-i18n="off.dept_default">Municipal Engineering Division</span></span>
         </div>
-        <h1 class="page-title"><i class="fa-solid fa-screwdriver-wrench" style="color: var(--accent-cyan);"></i> Civic Operations & Triage Console</h1>
-        <p class="page-subtitle">Inspect reported civic hazards, upload verified repair evidence, and dynamically update corridor safety scores</p>
+        <h1 class="page-title"><i class="fa-solid fa-screwdriver-wrench" style="color: var(--accent-cyan);"></i> <span data-i18n="off.title">Civic Operations & Triage Console</span></h1>
+        <p class="page-subtitle" data-i18n="off.subtitle">Inspect reported civic hazards, upload verified repair evidence, and dynamically update corridor safety scores</p>
       </div>
       <div style="display: flex; gap: 0.75rem;">
         <button onclick="loadOfficerStats(); loadOfficerComplaints();" class="btn btn-secondary btn-sm">
-          <i class="fa-solid fa-arrows-rotate"></i> Refresh Data
+          <i class="fa-solid fa-arrows-rotate"></i> <span data-i18n="off.refresh">Refresh Data</span>
         </button>
         <a href="report.html" class="btn btn-outline btn-sm">
-          <i class="fa-solid fa-plus"></i> Log Field Ticket
+          <i class="fa-solid fa-plus"></i> <span data-i18n="off.log_ticket">Log Field Ticket</span>
         </a>
       </div>
     </div>
@@ -81,14 +81,14 @@
     <!-- Demo Officer Security Notice & Department Switcher (shown when DEMO_MODE = true) -->
     <div id="officer-demo-banner" style="display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;padding:0.85rem 1.1rem;border-radius:12px;background:rgba(233,162,59,0.14);border:1px solid rgba(233,162,59,0.42);color:#FDE68A;font-size:0.84rem;margin-bottom:1.5rem;">
       <div>
-        <div><i class="fa-solid fa-circle-info"></i> Demo officer account — in real deployment, officer accounts are created only by an admin.</div>
-        <div id="officer-dept-info" style="font-size:0.78rem;color:#F2E8DA;margin-top:0.25rem;opacity:0.9;">Showing: Electrical &amp; Public Lighting. Pothole/garbage complaints belong to other departments.</div>
+        <div><i class="fa-solid fa-circle-info"></i> <span data-i18n="off.demo_banner">Demo officer account — in real deployment, officer accounts are created only by an admin.</span></div>
+        <div id="officer-dept-info" data-i18n="off.dept_showing_default" style="font-size:0.78rem;color:#F2E8DA;margin-top:0.25rem;opacity:0.9;">Showing: Electrical &amp; Public Lighting. Pothole/garbage complaints belong to other departments.</div>
       </div>
       <div id="officer-dept-switch-wrap" style="display:flex;align-items:center;gap:0.5rem;">
-        <label for="officer-dept-select" style="font-size:0.78rem;font-weight:700;color:#FDE68A;">Department:</label>
+        <label for="officer-dept-select" data-i18n="off.dept_lbl" style="font-size:0.78rem;font-weight:700;color:#FDE68A;">Department:</label>
         <select id="officer-dept-select" class="form-select" style="width:auto;padding:0.35rem 0.7rem;font-size:0.82rem;">
-          <option value="own">Electrical &amp; Public Lighting (Default)</option>
-          <option value="all">All departments (demo)</option>
+          <option value="own" data-i18n="off.dept_opt_own">Electrical &amp; Public Lighting (Default)</option>
+          <option value="all" data-i18n="off.dept_opt_all">All departments (demo)</option>
         </select>
       </div>
     </div>
@@ -99,28 +99,28 @@
         <div class="stat-icon cyan"><i class="fa-solid fa-list-check"></i></div>
         <div>
           <div class="stat-value" id="stat-total">0</div>
-          <div class="stat-label">Total Complaints</div>
+          <div class="stat-label" data-i18n="off.stat_total">Total Complaints</div>
         </div>
       </div>
       <div class="stat-card">
         <div class="stat-icon yellow"><i class="fa-solid fa-clock"></i></div>
         <div>
           <div class="stat-value" id="stat-pending">0</div>
-          <div class="stat-label">Pending Verification</div>
+          <div class="stat-label" data-i18n="off.stat_pending">Pending Verification</div>
         </div>
       </div>
       <div class="stat-card">
         <div class="stat-icon cyan"><i class="fa-solid fa-person-digging"></i></div>
         <div>
           <div class="stat-value" id="stat-progress">0</div>
-          <div class="stat-label">Repairs In Progress</div>
+          <div class="stat-label" data-i18n="off.stat_progress">Repairs In Progress</div>
         </div>
       </div>
       <div class="stat-card">
         <div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
         <div>
           <div class="stat-value" id="stat-fixed">0</div>
-          <div class="stat-label">Fixed & Verified</div>
+          <div class="stat-label" data-i18n="off.stat_fixed">Fixed & Verified</div>
         </div>
       </div>
     </div>
@@ -129,7 +129,7 @@
     <div class="grid-2" style="margin-bottom: 2.5rem;">
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title"><i class="fa-solid fa-chart-pie" style="color: var(--accent-cyan);"></i> Category-Wise Issue Distribution</h3>
+          <h3 class="card-title"><i class="fa-solid fa-chart-pie" style="color: var(--accent-cyan);"></i> <span data-i18n="off.chart_title">Category-Wise Issue Distribution</span></h3>
         </div>
         <div style="height: 240px; position: relative;">
           <canvas id="category-chart"></canvas>
@@ -138,12 +138,12 @@
 
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title"><i class="fa-solid fa-tachometer-alt" style="color: var(--accent-cyan);"></i> Resolution Efficiency & Hazard Index</h3>
+          <h3 class="card-title"><i class="fa-solid fa-tachometer-alt" style="color: var(--accent-cyan);"></i> <span data-i18n="off.eff_title">Resolution Efficiency & Hazard Index</span></h3>
         </div>
         <div style="display: flex; flex-direction: column; gap: 1.5rem; justify-content: center; height: 240px;">
           <div>
             <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.4rem;">
-              <span>Overall Resolution Rate</span>
+              <span data-i18n="off.res_rate">Overall Resolution Rate</span>
               <strong id="stat-resolution-rate" style="color: var(--color-safe);">0%</strong>
             </div>
             <div style="height: 8px; background: var(--bg-surface); border-radius: var(--radius-full); overflow: hidden; border: 1px solid var(--border-color);">
@@ -153,14 +153,14 @@
 
           <div style="background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
             <div>
-              <div style="font-size: 0.8rem; color: var(--text-muted);">High / Critical Severity Defects</div>
+              <div data-i18n="off.high_sev" style="font-size: 0.8rem; color: var(--text-muted);">High / Critical Severity Defects</div>
               <div style="font-size: 1.4rem; font-weight: 800; color: var(--color-danger);" id="stat-high-sev">0</div>
             </div>
-            <span class="badge badge-critical"><i class="fa-solid fa-fire"></i> Expedited Dispatch</span>
+            <span class="badge badge-critical"><i class="fa-solid fa-fire"></i> <span data-i18n="off.expedited">Expedited Dispatch</span></span>
           </div>
 
           <div style="font-size: 0.8rem; color: var(--text-muted);">
-            <i class="fa-solid fa-circle-info"></i> All changes trigger audit logs in compliance with municipal accountability standards.
+            <i class="fa-solid fa-circle-info"></i> <span data-i18n="off.audit_note">All changes trigger audit logs in compliance with municipal accountability standards.</span>
           </div>
         </div>
       </div>
@@ -169,8 +169,8 @@
     <!-- Interactive Officer Map -->
     <div class="card" style="margin-bottom: 2.5rem;">
       <div class="card-header">
-        <h3 class="card-title"><i class="fa-solid fa-map-location" style="color: var(--accent-cyan);"></i> Geographic Dispatch Map</h3>
-        <span class="form-hint">Click any complaint marker to open inspection details</span>
+        <h3 class="card-title"><i class="fa-solid fa-map-location" style="color: var(--accent-cyan);"></i> <span data-i18n="off.map_title">Geographic Dispatch Map</span></h3>
+        <span class="form-hint" data-i18n="off.map_hint">Click any complaint marker to open inspection details</span>
       </div>
       <div class="map-wrapper">
         <div id="officer-map" class="map-element" style="height: 380px;"></div>
@@ -180,35 +180,35 @@
     <!-- Complaints Management Table & Filters -->
     <div class="card">
       <div class="card-header" style="flex-wrap: wrap; gap: 1rem;">
-        <h3 class="card-title"><i class="fa-solid fa-table-list" style="color: var(--accent-cyan);"></i> Active Municipal Complaints</h3>
+        <h3 class="card-title"><i class="fa-solid fa-table-list" style="color: var(--accent-cyan);"></i> <span data-i18n="off.table_title">Active Municipal Complaints</span></h3>
         
         <!-- Filters Toolbar -->
         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
           <select id="filter-status" class="form-select" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.85rem;">
-            <option value="">All Statuses</option>
-            <option value="pending">Pending</option>
-            <option value="in_progress">In Progress</option>
-            <option value="fixed">Fixed</option>
-            <option value="rejected">Rejected</option>
+            <option value="" data-i18n="off.f_all_status">All Statuses</option>
+            <option value="pending" data-i18n="status.pending">Pending</option>
+            <option value="in_progress" data-i18n="status.in_progress">In Progress</option>
+            <option value="fixed" data-i18n="status.fixed">Fixed</option>
+            <option value="rejected" data-i18n="status.rejected">Rejected</option>
           </select>
 
           <select id="filter-category" class="form-select" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.85rem;">
-            <option value="">All Categories</option>
-            <option value="broken_streetlight">Broken Streetlights</option>
-            <option value="pothole">Potholes</option>
-            <option value="drainage">Drainage</option>
-            <option value="waterlogging">Waterlogging</option>
-            <option value="damaged_footpath">Footpaths</option>
-            <option value="garbage">Garbage</option>
+            <option value="" data-i18n="off.f_all_cat">All Categories</option>
+            <option value="broken_streetlight" data-i18n="cat.broken_streetlight">Broken Streetlights</option>
+            <option value="pothole" data-i18n="cat.pothole">Potholes</option>
+            <option value="drainage" data-i18n="cat.drainage">Drainage</option>
+            <option value="waterlogging" data-i18n="cat.waterlogging">Waterlogging</option>
+            <option value="damaged_footpath" data-i18n="cat.damaged_footpath">Footpaths</option>
+            <option value="garbage" data-i18n="cat.garbage">Garbage</option>
           </select>
 
           <select id="filter-severity" class="form-select" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.85rem;">
-            <option value="">All Severities</option>
-            <option value="5">Severity 5 (Critical)</option>
-            <option value="4">Severity 4 (High)</option>
-            <option value="3">Severity 3 (Moderate)</option>
-            <option value="2">Severity 2 (Low)</option>
-            <option value="1">Severity 1 (Minor)</option>
+            <option value="" data-i18n="off.f_all_sev">All Severities</option>
+            <option value="5" data-i18n="off.f_sev5">Severity 5 (Critical)</option>
+            <option value="4" data-i18n="off.f_sev4">Severity 4 (High)</option>
+            <option value="3" data-i18n="off.f_sev3">Severity 3 (Moderate)</option>
+            <option value="2" data-i18n="off.f_sev2">Severity 2 (Low)</option>
+            <option value="1" data-i18n="off.f_sev1">Severity 1 (Minor)</option>
           </select>
 
           <button id="btn-reset-filters" class="btn btn-sm btn-secondary" title="Reset Filters">
@@ -221,21 +221,21 @@
         <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem;">
           <thead>
             <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase;">
-              <th style="padding: 0.75rem 1rem;">ID</th>
-              <th style="padding: 0.75rem 1rem;">Category</th>
-              <th style="padding: 0.75rem 1rem;">Title & Location</th>
-              <th style="padding: 0.75rem 1rem;">Severity</th>
-              <th style="padding: 0.75rem 1rem;">Priority</th>
-              <th style="padding: 0.75rem 1rem;">Status</th>
-              <th style="padding: 0.75rem 1rem;">Citizen</th>
-              <th style="padding: 0.75rem 1rem;">Action</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="dash.th_id">ID</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="dash.th_cat">Category</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="dash.th_title">Title & Location</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="off.th_sev">Severity</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="dash.th_prio">Priority</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="dash.th_status">Status</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="off.th_citizen">Citizen</th>
+              <th style="padding: 0.75rem 1rem;" data-i18n="dash.th_act">Action</th>
             </tr>
           </thead>
           <tbody id="officer-complaints-tbody">
             <tr>
               <td colspan="8" style="text-align: center; padding: 2rem; color: var(--text-muted);">
                 <span class="spinner" style="width: 18px; height: 18px; margin-bottom: 0.5rem;"></span>
-                <div>Loading municipal tickets...</div>
+                <div data-i18n="off.loading">Loading municipal tickets...</div>
               </td>
             </tr>
           </tbody>
@@ -264,7 +264,7 @@
         <div id="modal-linked-segment"></div>
 
         <div style="background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 1.25rem;">
-          <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Citizen Description & Location</div>
+          <div data-i18n="off.modal_desc_lbl" style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Citizen Description & Location</div>
           <p id="modal-desc" style="font-size: 0.9rem; margin-top: 0.25rem; line-height: 1.5; color: var(--text-primary);"></p>
           <div style="display: flex; justify-content: space-between; font-size: 0.775rem; color: var(--text-muted); margin-top: 0.5rem; border-top: 1px solid var(--border-color); padding-top: 0.4rem;">
             <span><i class="fa-solid fa-location-dot"></i> <span id="modal-address"></span></span>
@@ -277,31 +277,31 @@
 
         <!-- Status Workflow Selector -->
         <div class="form-group">
-          <label class="form-label" for="modal-status-select">Update Complaint Status *</label>
+          <label class="form-label" for="modal-status-select" data-i18n="off.modal_status_lbl">Update Complaint Status *</label>
           <select id="modal-status-select" name="status" class="form-select" required>
-            <option value="pending">Pending (Awaiting Work Crew Assignment)</option>
-            <option value="in_progress">In Progress (Maintenance Crew Dispatched)</option>
-            <option value="fixed">Fixed & Verified (Repair Completed)</option>
-            <option value="rejected">Rejected (Duplicate or Invalid Civic Ticket)</option>
+            <option value="pending" data-i18n="off.m_pending">Pending (Awaiting Work Crew Assignment)</option>
+            <option value="in_progress" data-i18n="off.m_progress">In Progress (Maintenance Crew Dispatched)</option>
+            <option value="fixed" data-i18n="off.m_fixed">Fixed & Verified (Repair Completed)</option>
+            <option value="rejected" data-i18n="off.m_rejected">Rejected (Duplicate or Invalid Civic Ticket)</option>
           </select>
         </div>
 
         <!-- Verification Notes -->
         <div class="form-group">
-          <label class="form-label" for="modal-notes">Official Work Note / Citizen-Visible Audit Record *</label>
-          <textarea id="modal-notes" name="note" class="form-textarea" placeholder="Detail the physical repair action taken, crew ID, and verification observations..." style="min-height: 80px;" required></textarea>
+          <label class="form-label" for="modal-notes" data-i18n="off.modal_notes_lbl">Official Work Note / Citizen-Visible Audit Record *</label>
+          <textarea id="modal-notes" name="note" class="form-textarea" placeholder="Detail the physical repair action taken, crew ID, and verification observations..." data-i18n-placeholder="off.modal_notes_ph" style="min-height: 80px;" required></textarea>
         </div>
 
         <!-- After-Repair Photographic Evidence Upload -->
         <div class="form-group">
-          <label class="form-label">Attach Verified Repair Photo (Required for 'Fixed' status verification)</label>
+          <label class="form-label" data-i18n="off.modal_photo_lbl">Attach Verified Repair Photo (Required for 'Fixed' status verification)</label>
           <input type="file" name="repair_evidence_photo" accept="image/jpeg,image/png,image/webp" class="form-input" style="padding: 0.5rem;">
-          <div class="form-hint">Provides immutable proof of resolution to update connected road safety scores.</div>
+          <div class="form-hint" data-i18n="off.modal_photo_hint">Provides immutable proof of resolution to update connected road safety scores.</div>
         </div>
 
         <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem;">
           <input type="checkbox" id="modal-is-public" name="is_public" value="1" checked>
-          <label for="modal-is-public" style="font-size: 0.85rem; color: var(--text-secondary); cursor: pointer;">
+          <label for="modal-is-public" data-i18n="off.modal_public" style="font-size: 0.85rem; color: var(--text-secondary); cursor: pointer;">
             Make this resolution update visible to public tracking queries
           </label>
         </div>
@@ -309,17 +309,17 @@
         <!-- Audit History Log Section -->
         <div style="margin-bottom: 1.25rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
           <div style="font-size: 0.8rem; color: var(--amber); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.6rem;">
-            <i class="fa-solid fa-clock-rotate-left"></i> History (Audit Log)
+            <i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="off.modal_history">History (Audit Log)</span>
           </div>
           <div id="modal-history-list"></div>
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
-          <button type="button" onclick="SafeCity.closeModal('officer-action-modal')" class="btn btn-secondary">
+          <button type="button" onclick="SafeCity.closeModal('officer-action-modal')" class="btn btn-secondary" data-i18n="common.cancel">
             Cancel
           </button>
           <button type="submit" id="btn-save-officer-update" class="btn btn-primary">
-            <i class="fa-solid fa-floppy-disk"></i> Save & Recalculate Road Safety
+            <i class="fa-solid fa-floppy-disk"></i> <span data-i18n="off.modal_save">Save & Recalculate Road Safety</span>
           </button>
         </div>
       </form>
@@ -329,19 +329,19 @@
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
-  <script src="js/api.js?v=20261226g" defer></script>
-  <script src="js/auth.js?v=20261226g" defer></script>
-  <script src="js/app.js?v=20261226g" defer></script>
-  <script src="js/map.js?v=20261226g" defer></script>
-  <script src="js/dashboard.js?v=20261226g" defer></script>
+  <script src="js/api.js?v=20261226h" defer></script>
+  <script src="js/auth.js?v=20261226h" defer></script>
+  <script src="js/app.js?v=20261226h" defer></script>
+  <script src="js/map.js?v=20261226h" defer></script>
+  <script src="js/dashboard.js?v=20261226h" defer></script>
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       initOfficerDashboard();
     });
   </script>
-  <script src="js/desk3d.js?v=20261226g" defer></script>
-  <script src="js/i18n.js?v=20261226g" defer></script>
+  <script src="js/desk3d.js?v=20261226h" defer></script>
+  <script src="js/i18n.js?v=20261226h" defer></script>
 </body>
 </html>
 

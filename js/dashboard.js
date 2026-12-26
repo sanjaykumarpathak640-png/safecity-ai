@@ -23,6 +23,25 @@ function safeEscape(str) {
     .replace(/'/g, '&#039;');
 }
 
+function tr(k, fb, vars) {
+  return (window.I18N && window.I18N.t) ? window.I18N.t(k, vars) : fb;
+}
+
+// Re-render visible dynamic tables on language toggle
+window.addEventListener('safecity:langchange', () => {
+  if (document.getElementById('citizen-complaints-tbody')) renderCitizenTable();
+  if (document.getElementById('officer-complaints-tbody')) {
+    const deptSelect = document.getElementById('officer-dept-select');
+    const deptInfo = document.getElementById('officer-dept-info');
+    if (deptInfo && deptSelect) {
+      deptInfo.textContent = deptSelect.value === 'all'
+        ? tr('off.dept_showing_all', 'Showing: All departments (demo mode).')
+        : tr('off.dept_showing_own', `Showing: ${Auth.user?.department || 'Electrical & Public Lighting'}.`, { dept: Auth.user?.department || 'Electrical & Public Lighting' });
+    }
+    loadOfficerComplaints();
+  }
+});
+
 // Initialize Citizen Dashboard
 async function initCitizenDashboard() {
   await Auth.init();
@@ -242,8 +261,8 @@ async function initOfficerDashboard() {
   const deptLabel = document.getElementById('officer-dept-label');
   if (deptLabel) {
     deptLabel.textContent = Auth.user.role === 'admin'
-      ? 'All Departments (Admin View)'
-      : (Auth.user.department || 'Municipal Department');
+      ? tr('off.all_depts_admin', 'All Departments (Admin View)')
+      : (Auth.user.department || tr('off.dept_default', 'Municipal Department'));
   }
 
   initOfficerMap();
@@ -353,7 +372,7 @@ async function loadOfficerComplaints() {
     officerMarkers = [];
 
     if (!complaints.length) {
-      if (tableBody) tableBody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 2rem; color: var(--text-muted);">No complaints match the selected filter criteria.</td></tr>';
+      if (tableBody) tableBody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 2rem; color: var(--text-muted);">${tr('off.no_match', 'No complaints match the selected filter criteria.')}</td></tr>`;
       return;
     }
 
@@ -404,7 +423,7 @@ async function loadOfficerComplaints() {
           <td style="font-size: 0.8rem; color: var(--text-muted);">${safeEscape(c.reporter_name || 'Citizen')}</td>
           <td>
             <button onclick="openOfficerModal(${c.id})" class="btn btn-sm btn-primary">
-              <i class="fa-solid fa-pen-to-square"></i> Review
+              <i class="fa-solid fa-pen-to-square"></i> ${tr('off.review_btn', 'Review')}
             </button>
           </td>
         </tr>
@@ -497,7 +516,7 @@ async function openOfficerModal(complaintId) {
     if (histBox) {
       const hList = Array.isArray(history) ? history : (Array.isArray(c.history) ? c.history : (Array.isArray(c.timeline) ? c.timeline : []));
       if (!hList.length) {
-        histBox.innerHTML = '<div style="font-size:0.8rem;color:var(--text-muted);">No status updates recorded yet.</div>';
+        histBox.innerHTML = `<div style="font-size:0.8rem;color:var(--text-muted);">${tr('off.modal_no_hist', 'No status updates recorded yet.')}</div>`;
       } else {
         histBox.innerHTML = hList.map(h => `
           <div style="padding:0.55rem 0.7rem;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border-color);margin-bottom:0.45rem;font-size:0.8rem;">

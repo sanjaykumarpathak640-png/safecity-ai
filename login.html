@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign In — SafeCity AI</title>
+  <title data-i18n="login.page_title">Sign In — SafeCity AI</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
   <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.min.css?v=20261226g">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226h">
 </head>
 <body>
 
@@ -63,12 +63,12 @@
         <div id="sc-auth-id-card" class="sc-id-card-3d">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.1rem;">
             <span style="font-family:var(--font-display);font-size:1.15rem;color:var(--cream);">SafeCity AI</span>
-            <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--amber);border:1px solid var(--amber-line);padding:2px 8px;border-radius:999px;">DESK PASS</span>
+            <span data-i18n="login.pass_tag" style="font-family:var(--font-mono);font-size:0.65rem;color:var(--amber);border:1px solid var(--amber-line);padding:2px 8px;border-radius:999px;">DESK PASS</span>
           </div>
           <div style="width:44px;height:44px;border-radius:10px;background:rgba(224,176,112,0.16);border:1px solid rgba(224,176,112,0.45);display:flex;align-items:center;justify-content:center;color:var(--amber);margin-bottom:0.85rem;"><i class="fa-solid fa-id-card"></i></div>
-          <div style="font-family:var(--font-mono);font-size:0.7rem;color:rgba(230,218,203,0.65);letter-spacing:0.1em;">ACCESS ROLE</div>
-          <div id="sc-auth-id-role" style="font-family:var(--font-display);font-size:1.25rem;color:var(--cream);margin-top:0.15rem;">VERIFIED CITIZEN</div>
-          <div style="margin-top:1.1rem;font-family:var(--font-mono);font-size:0.68rem;color:var(--safe);">● PATNA CIVIC NETWORK</div>
+          <div data-i18n="login.role_lbl" style="font-family:var(--font-mono);font-size:0.7rem;color:rgba(230,218,203,0.65);letter-spacing:0.1em;">ACCESS ROLE</div>
+          <div id="sc-auth-id-role" data-i18n="login.role_cit" style="font-family:var(--font-display);font-size:1.25rem;color:var(--cream);margin-top:0.15rem;">VERIFIED CITIZEN</div>
+          <div data-i18n="login.net_lbl" style="margin-top:1.1rem;font-family:var(--font-mono);font-size:0.68rem;color:var(--safe);">● PATNA CIVIC NETWORK</div>
         </div>
       </div>
     <div class="card" style="width: 100%; max-width: 460px; padding: 2.25rem;">
@@ -76,8 +76,8 @@
         <div style="width: 52px; height: 52px; border-radius: var(--radius-md); background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 1rem; border: 1px solid var(--border-highlight);">
           <i class="fa-solid fa-lock"></i>
         </div>
-        <h1 style="font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em;">Welcome Back</h1>
-        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">
+        <h1 data-i18n="login.title" style="font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em;">Welcome Back</h1>
+        <p data-i18n="login.subtitle" style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">
           Sign in to your SafeCity civic or officer account
         </p>
       </div>
@@ -85,36 +85,36 @@
       <!-- One-Click Demo Login Buttons (hidden automatically when DEMO_MODE = false) -->
       <div id="demo-login-box" style="margin-bottom: 1.5rem; background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
         <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 0.5rem;">
-          <i class="fa-solid fa-bolt" style="color: #eab308;"></i> One-Click Demo Accounts
+          <i class="fa-solid fa-bolt" style="color: #eab308;"></i> <span data-i18n="login.demo_heading">One-Click Demo Accounts</span>
         </div>
         <div style="display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.65rem;">
           <button type="button" onclick="Auth.demoLogin('citizen')" class="btn btn-sm btn-secondary" style="flex: 1;">
-            <i class="fa-solid fa-user"></i> Demo Citizen
+            <i class="fa-solid fa-user"></i> <span data-i18n="login.demo_cit">Demo Citizen</span>
           </button>
           <button type="button" onclick="Auth.demoLogin('officer')" class="btn btn-sm btn-outline" style="flex: 1;">
-            <i class="fa-solid fa-user-shield"></i> Demo Officer
+            <i class="fa-solid fa-user-shield"></i> <span data-i18n="login.demo_off">Demo Officer</span>
           </button>
           <button type="button" onclick="Auth.demoLogin('admin')" class="btn btn-sm btn-outline" style="flex: 1;">
-            <i class="fa-solid fa-user-gear"></i> Demo Admin
+            <i class="fa-solid fa-user-gear"></i> <span data-i18n="login.demo_adm">Demo Admin</span>
           </button>
         </div>
         <div style="font-size: 0.74rem; color: var(--text-muted); line-height: 1.5; font-family: var(--font-mono);">
-          Demo Officer = Electrical dept &middot; Demo Admin = all departments<br>
-          Citizen: citizen@safecity.org / password123<br>
-          Officer: officer@safecity.org / password123<br>
-          Admin: admin@safecity.org / password123
+          <span data-i18n="login.demo_hint">Demo Officer = Electrical dept &middot; Demo Admin = all departments</span><br>
+          citizen@safecity.org / password123<br>
+          officer@safecity.org / password123<br>
+          admin@safecity.org / password123
         </div>
       </div>
 
       <form id="login-form">
         <div class="form-group">
-          <label class="form-label" for="login-email">Email Address</label>
+          <label class="form-label" for="login-email" data-i18n="login.email_lbl">Email Address</label>
           <input type="email" id="login-email" class="form-input" placeholder="name@example.com" required autocomplete="email">
         </div>
 
         <div class="form-group">
           <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.4rem;">
-            <label class="form-label" for="login-password" style="margin: 0;">Password</label>
+            <label class="form-label" for="login-password" data-i18n="login.pass_lbl" style="margin: 0;">Password</label>
           </div>
           <input type="password" id="login-password" class="form-input" placeholder="••••••••" required autocomplete="current-password">
         </div>
@@ -122,12 +122,12 @@
         <div id="login-error" style="display: none; background: var(--color-danger-bg); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; padding: 0.75rem; border-radius: var(--radius-md); font-size: 0.85rem; margin-bottom: 1.25rem;"></div>
 
         <button type="submit" id="btn-login-submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem;">
-          <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In
+          <i class="fa-solid fa-arrow-right-to-bracket"></i> <span data-i18n="login.submit_btn">Sign In</span>
         </button>
       </form>
 
       <div style="text-align: center; margin-top: 1.5rem; font-size: 0.875rem; color: var(--text-secondary);">
-        Don't have an account yet? <a href="signup.html" style="color: var(--accent-cyan-light); font-weight: 600; text-decoration: none;">Register as a Citizen</a>
+        <span data-i18n="login.no_acct">Don't have an account yet?</span> <a href="signup.html" data-i18n="login.reg_link" style="color: var(--accent-cyan-light); font-weight: 600; text-decoration: none;">Register as a Citizen</a>
       </div>
     </div>
     </div>
@@ -136,13 +136,13 @@
   <footer class="footer">
     <div class="footer-bottom">
       <div>&copy; 2026 SafeCity AI.</div>
-      <div><a href="about.html" style="color: var(--text-muted);">About</a></div>
+      <div><a href="about.html" data-i18n="common.about" style="color: var(--text-muted);">About</a></div>
     </div>
   </footer>
 
-  <script src="js/api.js?v=20261226g" defer></script>
-  <script src="js/auth.js?v=20261226g" defer></script>
-  <script src="js/app.js?v=20261226g" defer></script>
+  <script src="js/api.js?v=20261226h" defer></script>
+  <script src="js/auth.js?v=20261226h" defer></script>
+  <script src="js/app.js?v=20261226h" defer></script>
 
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
@@ -208,7 +208,7 @@
       });
     });
   </script>
-  <script src="js/desk3d.js?v=20261226g" defer></script>
-  <script src="js/i18n.js?v=20261226g" defer></script>
+  <script src="js/desk3d.js?v=20261226h" defer></script>
+  <script src="js/i18n.js?v=20261226h" defer></script>
 </body>
 </html>
