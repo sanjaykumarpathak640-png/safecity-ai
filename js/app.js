@@ -176,11 +176,12 @@ const SafeCity = {
   },
 
   getStatusBadge(status) {
+    const tr = (k) => (window.I18N && window.I18N.t) ? window.I18N.t(k) : k;
     const badges = {
-      pending: '<span class="badge badge-pending"><i class="fa-solid fa-clock"></i> Pending</span>',
-      in_progress: '<span class="badge badge-progress"><i class="fa-solid fa-screwdriver-wrench"></i> In Progress</span>',
-      fixed: '<span class="badge badge-fixed"><i class="fa-solid fa-circle-check"></i> Fixed</span>',
-      rejected: '<span class="badge badge-low"><i class="fa-solid fa-ban"></i> Rejected</span>'
+      pending: `<span class="badge badge-pending"><i class="fa-solid fa-clock"></i> ${tr('Pending')}</span>`,
+      in_progress: `<span class="badge badge-progress"><i class="fa-solid fa-screwdriver-wrench"></i> ${tr('In Progress')}</span>`,
+      fixed: `<span class="badge badge-fixed"><i class="fa-solid fa-circle-check"></i> ${tr('Fixed')}</span>`,
+      rejected: `<span class="badge badge-low"><i class="fa-solid fa-ban"></i> ${tr('Rejected')}</span>`
     };
     return badges[status] || `<span class="badge badge-low">${status}</span>`;
   },

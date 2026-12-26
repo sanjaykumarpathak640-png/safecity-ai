@@ -10,7 +10,8 @@ const API = {
   DATA_VERSION: '2026-12-26-patna-v4',
   DEMO_MODE: true, // Mirrors php/config.php DEMO_MODE. Set false to hide demo buttons & enforce official domains.
   ALLOWED_OFFICER_DOMAINS: ['pmc.bihar.gov.in', 'bihar.gov.in'],
-  AI_PROXY_URL: '', // Optional Netlify/Vercel proxy URL (e.g. '/api/ai-assist'); key NEVER goes in frontend!
+  // Optional Netlify/Vercel proxy URL (e.g. 'https://safecity-ai-proxy.netlify.app/.netlify/functions/ai-assist'). Key NEVER goes in frontend!
+  AI_PROXY_URL: '',
   csrfToken: 'safecity_static_csrf_token',
 
   // Local time stamp "YYYY-MM-DD HH:mm:ss" (delegates to SafeCity.nowStamp when loaded)
@@ -628,12 +629,14 @@ const API = {
           // Non-JSON response (e.g., static HTML page returned for PHP file on GitHub Pages)
         }
       } else if (response.status !== 404 && response.status !== 405 && response.status !== 501) {
-        // Real PHP backend error (e.g. 401/403/409/422)
+        // Real PHP backend error (e.g. 401/403/409/422) — preserve data & duplicate flag!
         try {
           const errData = await response.json();
           if (errData && errData.message) {
             const err = new Error(errData.message);
             err.status = response.status;
+            if (errData.data !== undefined) err.data = errData.data;
+            if (errData.duplicate !== undefined) err.duplicate = errData.duplicate;
             throw err;
           }
         } catch (e) {
@@ -666,6 +669,8 @@ const API = {
     if (result && result.success === false) {
       const err = new Error(result.message || 'Request failed.');
       err.status = result.status || 400;
+      if (result.data !== undefined) err.data = result.data;
+      if (result.duplicate !== undefined) err.duplicate = result.duplicate;
       throw err;
     }
     return result;

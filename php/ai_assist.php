@@ -20,7 +20,9 @@ $userText = cleanInput($_POST['description'] ?? '');
 $hasImage = (!empty($_FILES['photo']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK);
 
 $VALID_CATS = ['broken_streetlight', 'pothole', 'drainage', 'waterlogging', 'damaged_footpath', 'garbage', 'other'];
+$GEMINI_MODEL = defined('GEMINI_MODEL') ? GEMINI_MODEL : (getenv('GEMINI_MODEL') ?: 'gemini-3.5-flash-lite');
 $apiKey = defined('GEMINI_API_KEY') ? trim((string)GEMINI_API_KEY) : trim((string)getenv('GEMINI_API_KEY'));
+$userText = mb_substr($userText, 0, 1000);
 
 // 1. Real Gemini Vision/Text API call when key is configured on the server
 if (!empty($apiKey) && function_exists('curl_init')) {
@@ -36,7 +38,7 @@ if (!empty($apiKey) && function_exists('curl_init')) {
             . "\nCitizen description: " . ($userText ?: '(no text provided, inspect photo)');
 
         $parts = [['text' => $prompt]];
-        if ($hasImage && $_FILES['photo']['size'] <= 4 * 1024 * 1024) {
+        if ($hasImage && $_FILES['photo']['size'] <= 1024 * 1024) {
             $mime = (new finfo(FILEINFO_MIME_TYPE))->file($_FILES['photo']['tmp_name']);
             if (in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
                 $parts[] = [
@@ -56,7 +58,7 @@ if (!empty($apiKey) && function_exists('curl_init')) {
             ]
         ]);
 
-        $url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' . urlencode($apiKey);
+        $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . urlencode($GEMINI_MODEL) . ':generateContent?key=' . urlencode($apiKey);
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_POST           => true,
@@ -84,7 +86,7 @@ if (!empty($apiKey) && function_exists('curl_init')) {
                 $reason = trim((string)($parsed['reason'] ?? 'Classified by Gemini AI.'));
 
                 jsonResponse([
-                    'engine'                => 'gemini-1.5-flash',
+                    'engine'                => $GEMINI_MODEL,
                     'is_ai_model'           => true,
                     'suggested_category'    => $cat,
                     'suggested_severity'    => $sev,

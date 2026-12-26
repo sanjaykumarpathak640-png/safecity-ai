@@ -112,9 +112,13 @@ For local evaluation, hackathon judging, and academic defense:
 
 Never put `GEMINI_API_KEY` inside frontend JavaScript files.
 
-- **PHP Backend:** Copy `php/config.example.php` to `php/config.php` and set `GEMINI_API_KEY` (or set the `GEMINI_API_KEY` environment variable). `php/ai_assist.php` calls `gemini-1.5-flash` with an 8 s timeout and falls back cleanly to the offline rule engine.
-- **Vercel Static Mode:** Deploy the repo with `api/ai-assist.js`, add `GEMINI_API_KEY` under **Project Settings → Environment Variables**, and set `API.AI_PROXY_URL = '/api/ai-assist'` in `js/api.js`.
-- **Netlify Static Mode:** Deploy with `netlify/functions/ai-assist.js`, add `GEMINI_API_KEY` under **Site Settings → Environment Variables**, and set `API.AI_PROXY_URL = '/.netlify/functions/ai-assist'` in `js/api.js`.
+- **PHP Backend:** Copy `php/config.example.php` to `php/config.php` and set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, default `gemini-3.5-flash-lite`). `php/ai_assist.php` calls Gemini with an `8 s` timeout, `1,000`-char / `1 MB` photo cap, and falls back cleanly to the offline rule engine.
+- **Netlify Functions Proxy (Recommended for GitHub Pages Live Site):**
+  1. Sign in at [app.netlify.com](https://app.netlify.com) → **Add new site → Import an existing project** → choose `safecity-ai`.
+  2. Set **Functions directory** to `netlify/functions` (leave Publish directory blank or `.`).
+  3. Under **Site configuration → Environment variables**, add `GEMINI_API_KEY` (from Google AI Studio) and optionally `GEMINI_MODEL` (`gemini-3.5-flash-lite`).
+  4. Deploy, copy your function URL (`https://<your-site>.netlify.app/.netlify/functions/ai-assist`), and paste it into `API.AI_PROXY_URL` inside `js/api.js`. (CORS is locked to `https://ayushpathak.cv` and rate-limited to `20 req/IP/hour`.)
+- **Vercel Serverless Proxy (Alternative):** Deploy with `api/ai-assist.js`, set `GEMINI_API_KEY` (and optional `GEMINI_MODEL`) in Environment Variables, and set `API.AI_PROXY_URL` to `https://<your-vercel-app>.vercel.app/api/ai-assist`.
 
 ---
 

@@ -244,6 +244,9 @@
     // Auto-dim lamp on SOS step 06 only; restore user setting elsewhere
     applyLamp(s.forceDim ? false : userLampOn);
     if (s.onEnter) s.onEnter();
+    if (window.I18N && window.I18N.getLang && window.I18N.getLang() === 'hi') {
+      window.I18N.applyLang('hi');
+    }
   }
 
   function jumpToStep(idx) {

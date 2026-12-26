@@ -209,9 +209,10 @@ async function tryAcquireLocation() {
 
 function buildSosMessage() {
   if (userCoords && typeof userCoords.lat === 'number' && typeof userCoords.lng === 'number') {
-    return `SOS! I need help. My location: https://maps.google.com/?q=${userCoords.lat.toFixed(6)},${userCoords.lng.toFixed(6)}`;
+    const link = `https://maps.google.com/?q=${userCoords.lat.toFixed(6)},${userCoords.lng.toFixed(6)}`;
+    return `SOS! I need help. My location: ${link}\nआपातकाल! मुझे तुरंत मदद चाहिए। मेरी लोकेशन: ${link}`;
   }
-  return 'SOS! I need help. Please call me immediately (GPS location unavailable).';
+  return 'SOS! I need help. Please call me immediately (GPS unavailable).\nआपातकाल! मुझे मदद चाहिए, कृपया तुरंत कॉल करें।';
 }
 
 function initSosFlow() {
