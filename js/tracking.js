@@ -96,8 +96,8 @@ function renderComplaintTracking(c) {
         <div class="timeline-item">
           <div class="timeline-dot ${isFixed ? 'fixed' : 'active'}"></div>
           <div class="timeline-content">
-            <div style="display: flex; justify-content: space-between; align-items: baseline;">
-              <strong>Status: ${SafeCity.getStatusBadge(item.to_status)}</strong>
+            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.4rem;">
+              <strong>Status: ${SafeCity.getStatusBadge(item.to_status)} <span style="font-size:0.78rem;color:var(--text-muted);font-weight:500;">&bull; by ${SafeCity.escape(item.updated_by || item.officer_name || 'System')}</span></strong>
               <span class="timeline-date">${SafeCity.formatDate(item.timestamp)}</span>
             </div>
             <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.4rem;">

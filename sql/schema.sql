@@ -11,6 +11,9 @@ CREATE TABLE IF NOT EXISTS `users` (
     `email` VARCHAR(150) NOT NULL UNIQUE,
     `password` VARCHAR(255) NOT NULL,
     `role` ENUM('citizen', 'officer', 'admin') NOT NULL DEFAULT 'citizen',
+    `department` VARCHAR(100) DEFAULT NULL,
+    `employee_id` VARCHAR(60) DEFAULT NULL,
+    `is_active` TINYINT(1) NOT NULL DEFAULT 1,
     `phone` VARCHAR(20) DEFAULT NULL,
     `emergency_contact_name` VARCHAR(100) DEFAULT NULL,
     `emergency_contact_phone` VARCHAR(20) DEFAULT NULL,
@@ -18,6 +21,15 @@ CREATE TABLE IF NOT EXISTS `users` (
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX `idx_user_email` (`email`),
     INDEX `idx_user_role` (`role`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 1b. Login Attempts Table (Brute-force lockout: 5 fails => 15 min lock)
+CREATE TABLE IF NOT EXISTS `login_attempts` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `email` VARCHAR(150) NOT NULL UNIQUE,
+    `failed_count` INT NOT NULL DEFAULT 0,
+    `locked_until` DATETIME DEFAULT NULL,
+    `last_attempt_at` DATETIME DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 2. Route Segments Table (Supports Explainable Safety Scoring)

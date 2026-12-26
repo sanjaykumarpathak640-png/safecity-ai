@@ -7,7 +7,9 @@
  */
 
 const API = {
-  DATA_VERSION: '2026-12-26-patna-v3',
+  DATA_VERSION: '2026-12-26-patna-v4',
+  DEMO_MODE: true, // Mirrors php/config.php DEMO_MODE. Set false to hide demo buttons & enforce official domains.
+  ALLOWED_OFFICER_DOMAINS: ['pmc.bihar.gov.in', 'bihar.gov.in'],
   csrfToken: 'safecity_static_csrf_token',
 
   // Local time stamp "YYYY-MM-DD HH:mm:ss" (delegates to SafeCity.nowStamp when loaded)
@@ -51,9 +53,26 @@ const API = {
         email: 'officer@safecity.org',
         password_hash: 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f',
         role: 'officer',
+        department: 'Electrical & Public Lighting',
+        employee_id: 'PMC-EL-101',
+        is_active: true,
         phone: '+91 98765 43211',
         emergency_contact_name: 'Control Room',
         emergency_contact_phone: '112',
+        created_at: '2026-10-01 09:00:00'
+      },
+      {
+        id: 3,
+        name: 'Municipal Admin (Demo)',
+        email: 'admin@safecity.org',
+        password_hash: 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f',
+        role: 'admin',
+        department: 'All Departments',
+        employee_id: 'PMC-ADM-001',
+        is_active: true,
+        phone: '+91 98765 43299',
+        emergency_contact_name: '',
+        emergency_contact_phone: '',
         created_at: '2026-10-01 09:00:00'
       }
     ],
@@ -710,17 +729,22 @@ const API = {
     // 1. Session / Current User (never auto-logs in)
     if (cleanEp === 'me.php') {
       const user = this.getStored('current_user', null);
+      if (user && user.is_active === false) {
+        return { success: true, data: { authenticated: false, user: null, demo_mode: !!this.DEMO_MODE, allowed_officer_domains: this.ALLOWED_OFFICER_DOMAINS, csrf_token: this.csrfToken } };
+      }
       return {
         success: true,
         data: {
           authenticated: !!user,
           user: this.sanitizeUser(user),
+          demo_mode: !!this.DEMO_MODE,
+          allowed_officer_domains: this.ALLOWED_OFFICER_DOMAINS,
           csrf_token: this.csrfToken
         }
       };
     }
 
-    // 2. Login (strict SHA-256 verification against demo accounts + signed-up users)
+    // 2. Login (strict SHA-256 + DEMO_MODE + deactivated check + 5-attempt/15-min lockout)
     if (cleanEp === 'login.php') {
       const b = await this.parseRequestBody(options.body);
       const email = String(b.email || '').trim().toLowerCase();
@@ -729,6 +753,16 @@ const API = {
       if (!email || !password) {
         return { success: false, status: 422, message: 'Invalid email or password.' };
       }
+      if (!this.DEMO_MODE && (email === 'officer@safecity.org' || email === 'admin@safecity.org')) {
+        return { success: false, status: 403, message: 'Demo officer and admin logins are disabled in production mode.' };
+      }
+
+      const attempts = this.getStored('login_attempts', {});
+      const rec = attempts[email];
+      if (rec && rec.locked_until && Date.now() < rec.locked_until) {
+        const minsLeft = Math.max(1, Math.ceil((rec.locked_until - Date.now()) / 60000));
+        return { success: false, status: 429, message: `Too many failed login attempts. Account locked for ${minsLeft} minute(s).` };
+      }
 
       const pwdHash = await this.hashPassword(password);
       const matched = this.getAllStaticUsers().find(
@@ -736,11 +770,29 @@ const API = {
       );
 
       if (!matched) {
-        return { success: false, status: 401, message: 'Invalid email or password.' };
+        let count = (rec && (!rec.locked_until || Date.now() >= rec.locked_until)) ? (rec.count || 0) + 1 : 1;
+        if (rec && rec.locked_until && Date.now() >= rec.locked_until) count = 1;
+        const lockedUntil = count >= 5 ? Date.now() + 15 * 60 * 1000 : null;
+        attempts[email] = { count, locked_until: lockedUntil };
+        this.setStored('login_attempts', attempts);
+        if (lockedUntil) {
+          return { success: false, status: 429, message: 'Too many failed login attempts. Account locked for 15 minutes.' };
+        }
+        return { success: false, status: 401, message: `Invalid email or password. (${5 - count} attempt(s) left before 15-minute lock.)` };
+      }
+
+      if (matched.is_active === false) {
+        return { success: false, status: 403, message: 'This officer account has been deactivated by an administrator.' };
+      }
+
+      if (attempts[email]) {
+        delete attempts[email];
+        this.setStored('login_attempts', attempts);
       }
 
       const safeUser = this.sanitizeUser(matched);
-      // Merge saved emergency contacts if user updated them earlier
+      if (matched.department) safeUser.department = matched.department;
+      if (matched.employee_id) safeUser.employee_id = matched.employee_id;
       const savedEC = this.getStored('emergency_contacts', null);
       if (savedEC && savedEC.primary_phone) {
         safeUser.emergency_contact_name = savedEC.primary_name || safeUser.emergency_contact_name;
@@ -751,7 +803,105 @@ const API = {
       return {
         success: true,
         message: 'Sign in successful. Welcome back, ' + safeUser.name + '!',
-        data: { user: safeUser, csrf_token: this.csrfToken }
+        data: { user: safeUser, demo_mode: !!this.DEMO_MODE, csrf_token: this.csrfToken }
+      };
+    }
+
+    // 2b. Admin Officer Management (static mode)
+    if (cleanEp === 'admin_officers.php') {
+      const currentUser = this.getStored('current_user', null);
+      if (!currentUser || currentUser.role !== 'admin') {
+        return { success: false, status: 403, message: 'Access denied: Administrator privileges required.' };
+      }
+      const VALID_DEPTS = [
+        'Roads & Infrastructure',
+        'Electrical & Public Lighting',
+        'Solid Waste Management',
+        'Stormwater & Drainage',
+        'Civic Administration'
+      ];
+      const method = (options.method || 'GET').toUpperCase();
+      if (method === 'GET') {
+        const officers = this.getAllStaticUsers()
+          .filter(u => u.role === 'officer')
+          .map(u => ({
+            id: u.id,
+            name: u.name,
+            email: u.email,
+            role: 'officer',
+            department: u.department || 'Civic Administration',
+            employee_id: u.employee_id || '',
+            is_active: u.is_active !== false,
+            created_at: u.created_at || ''
+          }));
+        return {
+          success: true,
+          data: {
+            officers,
+            departments: VALID_DEPTS,
+            demo_mode: !!this.DEMO_MODE,
+            allowed_officer_domains: this.ALLOWED_OFFICER_DOMAINS
+          }
+        };
+      }
+
+      const b = await this.parseRequestBody(options.body);
+      const customUsers = this.getStored('users', []);
+      if (b.action === 'toggle') {
+        const oid = parseInt(b.officer_id, 10);
+        const active = !!b.is_active;
+        const cIdx = customUsers.findIndex(u => Number(u.id) === oid);
+        if (cIdx !== -1) {
+          customUsers[cIdx].is_active = active;
+          this.setStored('users', customUsers);
+        } else {
+          const seedOff = this.seed.demoUsers.find(u => Number(u.id) === oid && u.role === 'officer');
+          if (!seedOff) return { success: false, status: 404, message: 'Officer account not found.' };
+          seedOff.is_active = active;
+          customUsers.push(Object.assign({}, seedOff, { is_active: active }));
+          this.setStored('users', customUsers);
+        }
+        return { success: true, message: active ? 'Officer account reactivated.' : 'Officer account deactivated.', data: { officer_id: oid, is_active: active } };
+      }
+
+      const name = String(b.name || '').trim();
+      const email = String(b.email || '').trim().toLowerCase();
+      const employeeId = String(b.employee_id || '').trim();
+      const department = String(b.department || '').trim();
+      const password = String(b.password || '');
+      if (name.length < 2) return { success: false, status: 422, message: 'Officer full name must be at least 2 characters.' };
+      if (!email || !email.includes('@')) return { success: false, status: 422, message: 'Valid official email is required.' };
+      if (employeeId.length < 2) return { success: false, status: 422, message: 'Employee ID is required.' };
+      if (!VALID_DEPTS.includes(department)) return { success: false, status: 422, message: 'Please select a valid municipal department.' };
+      if (password.length < 8) return { success: false, status: 422, message: 'Temporary password must be at least 8 characters.' };
+      if (!this.DEMO_MODE) {
+        const domain = (email.split('@')[1] || '').toLowerCase();
+        if (!this.ALLOWED_OFFICER_DOMAINS.some(d => d.toLowerCase() === domain)) {
+          return { success: false, status: 422, message: 'Officer email must end with an allowed official domain: @' + this.ALLOWED_OFFICER_DOMAINS.join(', @') };
+        }
+      }
+      if (this.getAllStaticUsers().some(u => u.email.toLowerCase() === email)) {
+        return { success: false, status: 409, message: 'An account with this email already exists.' };
+      }
+      const nextId = this.getAllStaticUsers().reduce((m, u) => Math.max(m, Number(u.id) || 0), 0) + 1;
+      const newOfficer = {
+        id: nextId,
+        name,
+        email,
+        password_hash: await this.hashPassword(password),
+        role: 'officer',
+        department,
+        employee_id: employeeId,
+        is_active: true,
+        phone: '',
+        created_at: this.localNowStamp()
+      };
+      customUsers.push(newOfficer);
+      this.setStored('users', customUsers);
+      return {
+        success: true,
+        message: `Officer account created for ${name} (${department}).`,
+        data: { officer: { id: newOfficer.id, name, email, role: 'officer', department, employee_id: employeeId, is_active: true, created_at: newOfficer.created_at } }
       };
     }
 
@@ -885,6 +1035,8 @@ const API = {
           const meEmail = currentUser.email.trim().toLowerCase();
           list = list.filter(c => (c.reporter_email || '').trim().toLowerCase() === meEmail);
         }
+      } else if (urlParams.get('officer_scope') === '1' && currentUser && currentUser.role === 'officer' && currentUser.department) {
+        list = list.filter(c => c.department === currentUser.department);
       }
       if (status) list = list.filter(c => c.status === status);
       if (category) list = list.filter(c => c.category === category);
@@ -1074,6 +1226,11 @@ const API = {
         return { success: false, status: 404, message: 'Complaint record not found.' };
       }
 
+      const currentUser = this.getStored('current_user', null);
+      if (currentUser && currentUser.role === 'officer' && currentUser.department && c.department !== currentUser.department) {
+        return { success: false, status: 403, message: `Access denied: You can only update complaints in your own department (${currentUser.department}). This complaint belongs to ${c.department}.` };
+      }
+
       const oldStatus = c.status;
       const now = this.localNowStamp();
 
@@ -1104,6 +1261,8 @@ const API = {
         from_status: oldStatus,
         to_status: newStatus,
         note,
+        officer_name: (currentUser && currentUser.name) ? currentUser.name : 'Municipal Officer',
+        updated_by: (currentUser && currentUser.name) ? currentUser.name : 'Municipal Officer',
         evidence_photo: repairPhoto || undefined,
         timestamp: now
       });

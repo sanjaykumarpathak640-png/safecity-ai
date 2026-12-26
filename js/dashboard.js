@@ -218,6 +218,17 @@ async function initOfficerDashboard() {
   await Auth.init();
   if (!Auth.requireAuth('officer')) return;
 
+  const demoBanner = document.getElementById('officer-demo-banner');
+  if (demoBanner && Auth.demoMode && Auth.user.role === 'officer') {
+    demoBanner.style.display = 'flex';
+  }
+  const deptLabel = document.getElementById('officer-dept-label');
+  if (deptLabel) {
+    deptLabel.textContent = Auth.user.role === 'admin'
+      ? 'All Departments (Admin View)'
+      : (Auth.user.department || 'Municipal Department');
+  }
+
   initOfficerMap();
   loadOfficerStats();
   loadOfficerComplaints();
@@ -308,7 +319,7 @@ async function loadOfficerComplaints() {
   const sevFilter = document.getElementById('filter-severity')?.value || '';
 
   try {
-    const params = { limit: 100 };
+    const params = { limit: 100, officer_scope: 1 };
     if (statusFilter) params.status = statusFilter;
     if (catFilter) params.category = catFilter;
     if (sevFilter) params.severity = sevFilter;
@@ -454,6 +465,25 @@ async function openOfficerModal(complaintId) {
             <img src="${safeEscape(c.repair_evidence_photo)}" alt="Verified repair photo" style="max-width: 180px; height: 120px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--color-safe);">
           </div>
         `;
+      }
+    }
+
+    // Audit History Section inside officer modal (officer name, time, status, note)
+    const histBox = document.getElementById('modal-history-list');
+    if (histBox) {
+      const hList = Array.isArray(history) ? history : (Array.isArray(c.history) ? c.history : (Array.isArray(c.timeline) ? c.timeline : []));
+      if (!hList.length) {
+        histBox.innerHTML = '<div style="font-size:0.8rem;color:var(--text-muted);">No status updates recorded yet.</div>';
+      } else {
+        histBox.innerHTML = hList.map(h => `
+          <div style="padding:0.55rem 0.7rem;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border-color);margin-bottom:0.45rem;font-size:0.8rem;">
+            <div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+              <strong>${safeEscape(h.to_status || 'updated')} &bull; ${safeEscape(h.officer_name || h.updated_by || 'Municipal Officer')}</strong>
+              <span style="color:var(--text-muted);font-family:var(--font-mono);font-size:0.72rem;">${SafeCity.formatDate(h.timestamp)}</span>
+            </div>
+            <div style="color:var(--text-secondary);margin-top:0.2rem;">${safeEscape(h.note || '')}</div>
+          </div>
+        `).join('');
       }
     }
 

@@ -33,6 +33,7 @@ function getDB(): PDO {
             $pdoInstance = new PDO($dsn, DB_USER, DB_PASS, $options);
             $pdoInstance->exec("SET time_zone = '+05:30'");
             ensureFootfallColumn($pdoInstance, 'mysql');
+            ensureOfficerSecuritySchema($pdoInstance, 'mysql');
             return $pdoInstance;
         } catch (PDOException $e) {
             if ($driver === 'mysql') {
@@ -61,6 +62,7 @@ function getDB(): PDO {
             initSqliteDatabase($pdoInstance);
         }
         ensureFootfallColumn($pdoInstance, 'sqlite');
+        ensureOfficerSecuritySchema($pdoInstance, 'sqlite');
 
         return $pdoInstance;
     } catch (PDOException $e) {
@@ -88,6 +90,62 @@ function ensureFootfallColumn(PDO $pdo, string $driver): void {
         }
     } catch (Exception $e) {
         error_log('Footfall column check notice: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Safe idempotent migration: officer security columns, login_attempts table, and demo admin/officer setup
+ */
+function ensureOfficerSecuritySchema(PDO $pdo, string $driver): void {
+    try {
+        $hasCol = function(string $col) use ($pdo, $driver): bool {
+            if ($driver === 'sqlite') {
+                foreach ($pdo->query("PRAGMA table_info(users)")->fetchAll() as $c) {
+                    if (($c['name'] ?? '') === $col) return true;
+                }
+                return false;
+            }
+            return (bool)$pdo->query("SHOW COLUMNS FROM users LIKE '$col'")->fetch();
+        };
+
+        if (!$hasCol('department')) {
+            $pdo->exec($driver === 'sqlite'
+                ? 'ALTER TABLE users ADD COLUMN department TEXT DEFAULT NULL'
+                : 'ALTER TABLE users ADD COLUMN department VARCHAR(100) DEFAULT NULL AFTER role');
+        }
+        if (!$hasCol('employee_id')) {
+            $pdo->exec($driver === 'sqlite'
+                ? 'ALTER TABLE users ADD COLUMN employee_id TEXT DEFAULT NULL'
+                : 'ALTER TABLE users ADD COLUMN employee_id VARCHAR(60) DEFAULT NULL AFTER department');
+        }
+        if (!$hasCol('is_active')) {
+            $pdo->exec($driver === 'sqlite'
+                ? 'ALTER TABLE users ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1'
+                : 'ALTER TABLE users ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1 AFTER employee_id');
+        }
+
+        // Create login_attempts table if missing
+        $pdo->exec($driver === 'sqlite'
+            ? 'CREATE TABLE IF NOT EXISTS login_attempts (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, failed_count INTEGER NOT NULL DEFAULT 0, locked_until DATETIME DEFAULT NULL, last_attempt_at DATETIME DEFAULT NULL)'
+            : 'CREATE TABLE IF NOT EXISTS `login_attempts` (`id` INT AUTO_INCREMENT PRIMARY KEY, `email` VARCHAR(150) NOT NULL UNIQUE, `failed_count` INT NOT NULL DEFAULT 0, `locked_until` DATETIME DEFAULT NULL, `last_attempt_at` DATETIME DEFAULT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+
+        // Ensure demo officer belongs to Electrical & Public Lighting
+        $pdo->prepare("UPDATE users SET department = 'Electrical & Public Lighting', employee_id = COALESCE(employee_id, 'PMC-EL-101') WHERE email = 'officer@safecity.org' AND (department IS NULL OR department = '')")->execute();
+
+        // Seed demo admin account ONLY when DEMO_MODE is true
+        $isDemo = defined('DEMO_MODE') ? (bool)DEMO_MODE : true;
+        if ($isDemo) {
+            $chk = $pdo->prepare("SELECT id FROM users WHERE email = 'admin@safecity.org'");
+            $chk->execute();
+            if (!$chk->fetch()) {
+                $hash = password_hash('password123', PASSWORD_BCRYPT);
+                $now = date('Y-m-d H:i:s');
+                $ins = $pdo->prepare("INSERT INTO users (name, email, password, role, department, employee_id, is_active, phone, created_at) VALUES (?, ?, ?, 'admin', 'All Departments', 'PMC-ADM-001', 1, '+91 98765 43299', ?)");
+                $ins->execute(['Municipal Admin (Demo)', 'admin@safecity.org', $hash, $now]);
+            }
+        }
+    } catch (Exception $e) {
+        error_log('Officer security migration notice: ' . $e->getMessage());
     }
 }
 

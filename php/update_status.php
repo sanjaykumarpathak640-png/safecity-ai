@@ -52,6 +52,11 @@ try {
         jsonError('Complaint record not found.', 404);
     }
 
+    // Department-wise enforcement: officers can only update their own department's complaints (admins can update all)
+    if ($officer['role'] === 'officer' && !empty($officer['department']) && $complaint['department'] !== $officer['department']) {
+        jsonError("Access denied: You can only update complaints in your own department ({$officer['department']}). This complaint belongs to {$complaint['department']}.", 403);
+    }
+
     $oldStatus = $complaint['status'];
 
     // Require repair note or evidence when resolving

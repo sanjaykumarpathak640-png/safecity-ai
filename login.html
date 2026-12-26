@@ -13,7 +13,7 @@
   <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.min.css?v=20261226c">
+  <link rel="stylesheet" href="css/app.min.css?v=20261226d">
 </head>
 <body>
 
@@ -82,22 +82,26 @@
         </p>
       </div>
 
-      <!-- One-Click Demo Login Buttons -->
-      <div style="margin-bottom: 1.5rem; background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+      <!-- One-Click Demo Login Buttons (hidden automatically when DEMO_MODE = false) -->
+      <div id="demo-login-box" style="margin-bottom: 1.5rem; background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
         <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 0.5rem;">
           <i class="fa-solid fa-bolt" style="color: #eab308;"></i> One-Click Demo Accounts
         </div>
-        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.65rem;">
+        <div style="display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.65rem;">
           <button type="button" onclick="Auth.demoLogin('citizen')" class="btn btn-sm btn-secondary" style="flex: 1;">
             <i class="fa-solid fa-user"></i> Demo Citizen
           </button>
           <button type="button" onclick="Auth.demoLogin('officer')" class="btn btn-sm btn-outline" style="flex: 1;">
             <i class="fa-solid fa-user-shield"></i> Demo Officer
           </button>
+          <button type="button" onclick="Auth.demoLogin('admin')" class="btn btn-sm btn-outline" style="flex: 1;">
+            <i class="fa-solid fa-user-gear"></i> Demo Admin
+          </button>
         </div>
-        <div style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.5; font-family: var(--font-mono);">
+        <div style="font-size: 0.74rem; color: var(--text-muted); line-height: 1.5; font-family: var(--font-mono);">
           Citizen: citizen@safecity.org / password123<br>
-          Officer: officer@safecity.org / password123
+          Officer (Electrical): officer@safecity.org / password123<br>
+          Admin: admin@safecity.org / password123
         </div>
       </div>
 
@@ -135,16 +139,28 @@
     </div>
   </footer>
 
-  <script src="js/api.js?v=20261226c" defer></script>
-  <script src="js/auth.js?v=20261226c" defer></script>
-  <script src="js/app.js?v=20261226c" defer></script>
+  <script src="js/api.js?v=20261226d" defer></script>
+  <script src="js/auth.js?v=20261226d" defer></script>
+  <script src="js/app.js?v=20261226d" defer></script>
 
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
+      await Auth.init();
+      const demoBox = document.getElementById('demo-login-box');
+      if (demoBox && Auth.demoMode === false) {
+        demoBox.style.display = 'none';
+      }
       const params = new URLSearchParams(window.location.search);
       const errBox = document.getElementById('login-error');
       if (params.get('error') === 'officer_only' && errBox) {
-        errBox.textContent = 'Access restricted: please sign in with an Officer account (officer@safecity.org / password123).';
+        errBox.textContent = Auth.demoMode
+          ? 'Access restricted: please sign in with an Officer account (officer@safecity.org / password123).'
+          : 'Access restricted: Municipal Officer authorization required.';
+        errBox.style.display = 'block';
+      } else if (params.get('error') === 'admin_only' && errBox) {
+        errBox.textContent = Auth.demoMode
+          ? 'Access restricted: please sign in with an Administrator account (admin@safecity.org / password123).'
+          : 'Access restricted: Administrator privileges required.';
         errBox.style.display = 'block';
       }
 
@@ -167,11 +183,15 @@
           const safeRedirect = (redirect && !redirect.includes('://') && !redirect.startsWith('//')) ? redirect : null;
 
           setTimeout(() => {
-            if (safeRedirect === 'officer-dashboard.html' && user.role !== 'officer' && user.role !== 'admin') {
+            if (safeRedirect === 'admin.html' && user.role !== 'admin') {
+              window.location.href = 'dashboard.html';
+            } else if (safeRedirect === 'officer-dashboard.html' && user.role !== 'officer' && user.role !== 'admin') {
               window.location.href = 'dashboard.html';
             } else if (safeRedirect) {
               window.location.href = safeRedirect;
-            } else if (user.role === 'officer' || user.role === 'admin') {
+            } else if (user.role === 'admin') {
+              window.location.href = 'admin.html';
+            } else if (user.role === 'officer') {
               window.location.href = 'officer-dashboard.html';
             } else {
               window.location.href = 'dashboard.html';
@@ -187,6 +207,6 @@
       });
     });
   </script>
-  <script src="js/desk3d.js?v=20261226c" defer></script>
+  <script src="js/desk3d.js?v=20261226d" defer></script>
 </body>
 </html>

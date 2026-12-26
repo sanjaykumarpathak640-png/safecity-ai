@@ -4,15 +4,16 @@
  * Stale-while-revalidate for same-origin CSS, JS, and images.
  * Never caches php/, map tiles, OSRM, or Nominatim requests.
  */
-const CACHE_NAME = 'safecity-v20261226c';
+const CACHE_NAME = 'safecity-v20261226d';
 const SHELL = [
   './',
   './index.html',
   './how-to-use.html',
-  './css/app.min.css?v=20261226c',
-  './css/how-to-use.css?v=20261226c',
-  './js/desk3d.js?v=20261226c',
-  './js/how-to-use.js?v=20261226c',
+  './admin.html',
+  './css/app.min.css?v=20261226d',
+  './css/how-to-use.css?v=20261226d',
+  './js/desk3d.js?v=20261226d',
+  './js/how-to-use.js?v=20261226d',
   './assets/howto/wood.webp',
   './assets/howto/wood-dark.webp',
   './assets/howto/wood-m.webp',

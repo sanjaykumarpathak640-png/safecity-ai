@@ -5,10 +5,14 @@
 const Auth = {
   user: null,
   isAuthenticated: false,
+  demoMode: true,
 
   async init() {
     try {
       const res = await API.get('php/me.php');
+      if (res.data && typeof res.data.demo_mode === 'boolean') {
+        this.demoMode = res.data.demo_mode;
+      }
       if (res.data && res.data.authenticated) {
         this.user = res.data.user;
         this.isAuthenticated = true;
@@ -65,8 +69,11 @@ const Auth = {
       return false;
     }
     if (requiredRole === 'officer' && this.user.role !== 'officer' && this.user.role !== 'admin') {
-      // Redirect non-officers back to login with a clear error message
       window.location.href = `login.html?redirect=${encodeURIComponent(page)}&error=officer_only`;
+      return false;
+    }
+    if (requiredRole === 'admin' && this.user.role !== 'admin') {
+      window.location.href = `login.html?redirect=${encodeURIComponent(page)}&error=admin_only`;
       return false;
     }
     return true;
@@ -77,14 +84,16 @@ const Auth = {
     if (!authContainer) return;
 
     if (this.isAuthenticated && this.user) {
-      const isOfficer = this.user.role === 'officer' || this.user.role === 'admin';
-      const roleLabel = isOfficer ? 'Officer' : 'Citizen';
-      const dashboardLink = isOfficer ? 'officer-dashboard.html' : 'dashboard.html';
+      const isAdmin = this.user.role === 'admin';
+      const isOfficer = this.user.role === 'officer' || isAdmin;
+      const roleLabel = isAdmin ? 'Admin' : (isOfficer ? 'Officer' : 'Citizen');
+      const dashboardLink = isAdmin ? 'admin.html' : (isOfficer ? 'officer-dashboard.html' : 'dashboard.html');
+      const dashLabel = isAdmin ? 'Admin' : 'Dashboard';
 
       authContainer.innerHTML = `
         <div style="display: flex; align-items: center; gap: 0.75rem;">
           <a href="${dashboardLink}" class="btn btn-sm btn-outline">
-            <i class="fa-solid fa-gauge"></i> Dashboard
+            <i class="fa-solid fa-gauge"></i> ${dashLabel}
           </a>
           <a href="profile.html" class="btn btn-sm btn-secondary" title="View Profile">
             <i class="fa-solid fa-user"></i> ${this.escape(this.user.name.split(' ')[0])}
@@ -115,6 +124,9 @@ const Auth = {
       passField.value = 'password123';
     } else if (role === 'officer') {
       emailField.value = 'officer@safecity.org';
+      passField.value = 'password123';
+    } else if (role === 'admin') {
+      emailField.value = 'admin@safecity.org';
       passField.value = 'password123';
     }
     emailField.focus();

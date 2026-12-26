@@ -25,7 +25,6 @@ try {
 
     if ($userOnly) {
         if (!$currentUser) {
-            // Gracefully return empty list if not logged in (client merges with localStorage)
             jsonResponse([
                 'total' => 0,
                 'complaints' => [],
@@ -36,6 +35,10 @@ try {
         }
         $where[] = 'c.user_id = ?';
         $params[] = $currentUser['id'];
+    } elseif (!empty($_GET['officer_scope']) && $currentUser && $currentUser['role'] === 'officer' && !empty($currentUser['department'])) {
+        // Department-wise access: officers see only their own department's complaints (admins see all)
+        $where[] = 'c.department = ?';
+        $params[] = $currentUser['department'];
     }
 
     if (!empty($status)) {
@@ -79,8 +82,32 @@ try {
     $countStmt->execute($params);
     $totalCount = (int)$countStmt->fetchColumn();
 
+    // Fetch status history for audit trail inside officer modal
+    $historyByComplaint = [];
+    if (!empty($complaints)) {
+        $ids = array_map(fn($c) => (int)$c['id'], $complaints);
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $hStmt = $db->prepare("
+            SELECT h.complaint_id, h.from_status, h.to_status, h.note, h.created_at, u.name as actor_name
+            FROM complaint_status_history h
+            LEFT JOIN users u ON h.changed_by_user_id = u.id
+            WHERE h.complaint_id IN ($ph)
+            ORDER BY h.created_at ASC
+        ");
+        $hStmt->execute($ids);
+        foreach ($hStmt->fetchAll() as $hr) {
+            $historyByComplaint[(int)$hr['complaint_id']][] = [
+                'from_status' => $hr['from_status'],
+                'to_status'   => $hr['to_status'],
+                'note'        => $hr['note'],
+                'officer_name'=> $hr['actor_name'] ?: 'System',
+                'timestamp'   => $hr['created_at']
+            ];
+        }
+    }
+
     // Map and sanitize output
-    $sanitized = array_map(function($comp) use ($currentUser) {
+    $sanitized = array_map(function($comp) use ($currentUser, $historyByComplaint) {
         $isOfficerOrOwner = $currentUser && ($currentUser['role'] === 'officer' || $currentUser['role'] === 'admin' || $currentUser['id'] === (int)$comp['user_id']);
         return [
             'id'             => (int)$comp['id'],
@@ -102,6 +129,7 @@ try {
             'associated_segment' => $comp['segment_name'] ? "{$comp['route_name']}: {$comp['segment_name']}" : null,
             'repair_evidence_photo' => $comp['repair_evidence_photo'],
             'repair_notes'   => $comp['repair_notes'],
+            'history'        => $isOfficerOrOwner ? ($historyByComplaint[(int)$comp['id']] ?? []) : [],
             'created_at'     => $comp['created_at'],
             'updated_at'     => $comp['updated_at']
         ];

@@ -9,6 +9,11 @@ define('APP_NAME', 'SafeCity AI — Smart Civic Intelligence & Safer Routes');
 define('APP_ENV', 'development'); // 'development' or 'production'
 define('APP_TIMEZONE', 'Asia/Kolkata');
 
+// Officer Access Security Settings
+// Set DEMO_MODE to false for real municipal deployment (hides demo buttons, disables demo passwords, enforces official email domain)
+define('DEMO_MODE', true);
+define('ALLOWED_OFFICER_DOMAINS', ['pmc.bihar.gov.in', 'bihar.gov.in']);
+
 // Database Configuration
 // SafeCity supports MySQL (recommended for production/XAMPP)
 // and SQLite (zero-config local portable fallback).

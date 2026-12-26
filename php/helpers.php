@@ -62,11 +62,13 @@ function getCurrentUser(): ?array {
     startSafeSession();
     if (!empty($_SESSION['user_id'])) {
         return [
-            'id'    => (int)$_SESSION['user_id'],
-            'name'  => $_SESSION['user_name'] ?? 'User',
-            'email' => $_SESSION['user_email'] ?? '',
-            'role'  => $_SESSION['user_role'] ?? 'citizen',
-            'phone' => $_SESSION['user_phone'] ?? ''
+            'id'          => (int)$_SESSION['user_id'],
+            'name'        => $_SESSION['user_name'] ?? 'User',
+            'email'       => $_SESSION['user_email'] ?? '',
+            'role'        => $_SESSION['user_role'] ?? 'citizen',
+            'department'  => $_SESSION['user_dept'] ?? null,
+            'employee_id' => $_SESSION['user_emp_id'] ?? null,
+            'phone'       => $_SESSION['user_phone'] ?? ''
         ];
     }
     return null;

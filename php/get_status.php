@@ -56,7 +56,7 @@ try {
     // Fetch public timeline history (strictly scrub private notes or internal officer IDs)
     $histStmt = $db->prepare('
         SELECT h.id, h.from_status, h.to_status, h.note, h.evidence_photo, h.created_at,
-               u.role as updater_role
+               u.role as updater_role, u.name as updater_name
         FROM complaint_status_history h
         LEFT JOIN users u ON h.changed_by_user_id = u.id
         WHERE h.complaint_id = ? AND h.is_public = 1
@@ -71,7 +71,7 @@ try {
             'to_status'      => $h['to_status'],
             'note'           => $h['note'],
             'evidence_photo' => $h['evidence_photo'],
-            'updated_by'     => ($h['updater_role'] === 'officer' || $h['updater_role'] === 'admin') ? 'Municipal Verification Officer' : 'System',
+            'updated_by'     => !empty($h['updater_name']) ? $h['updater_name'] : (($h['updater_role'] === 'officer' || $h['updater_role'] === 'admin') ? 'Municipal Officer' : 'System'),
             'timestamp'      => $h['created_at']
         ];
     }, $history);

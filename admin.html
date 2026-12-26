@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Officer Management — SafeCity AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preload" as="image" href="assets/howto/wood-m.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/howto/wood.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
+  <link rel="stylesheet" href="css/app.min.css?v=20261226d">
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="brand">
+        <div class="brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <span>SafeCity AI</span>
+        <span class="sc-live-demo-pill"><span class="dot"></span>Live demo</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html" class="nav-link">Home</a></li>
+        <li><a href="report.html" class="nav-link">Report</a></li>
+        <li><a href="route.html" class="nav-link">SafeRoute</a></li>
+        <li class="sc-mid-link"><a href="heatmap.html" class="nav-link">Heatmap</a></li>
+        <li class="sc-mid-link"><a href="places.html" class="nav-link">Places</a></li>
+        <li class="sc-mid-link"><a href="track.html" class="nav-link">Track</a></li>
+        <li class="sc-more-wrap">
+          <button type="button" class="sc-more-btn" aria-haspopup="true" aria-expanded="false">More &#9662;</button>
+          <div class="sc-more-menu" role="menu">
+            <a href="heatmap.html" role="menuitem">Heatmap</a>
+            <a href="places.html" role="menuitem">Places</a>
+            <a href="track.html" role="menuitem">Track</a>
+          </div>
+        </li>
+        <li><a href="how-to-use.html" class="nav-link">How to Use</a></li>
+        <li><a href="sos.html" class="nav-link is-sos-pill"><i class="fa-solid fa-bell"></i> SOS</a></li>
+      </ul>
+      <div class="nav-actions">
+        <div id="nav-auth-container">
+          <a href="login.html" class="btn btn-sm btn-outline">Log In</a>
+          <a href="signup.html" class="btn btn-sm btn-primary">Sign Up</a>
+        </div>
+        <button type="button" id="sc-hdr-lamp-btn" class="sc-hdr-lamp" aria-label="Toggle desk lamp"><i class="fa-solid fa-sun"></i></button>
+        <button class="mobile-menu-btn" aria-label="Toggle navigation"><i class="fa-solid fa-bars"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content" style="max-width: 1120px;">
+    <div class="page-header" style="margin-bottom: 1.75rem;">
+      <div>
+        <span class="sc-eyebrow">ADMINISTRATOR CONSOLE</span>
+        <h1 class="page-title"><i class="fa-solid fa-user-gear" style="color: var(--amber);"></i> Officer Account Management</h1>
+        <p class="page-subtitle">Create department-scoped municipal officer accounts and manage access. Public signup stays citizen-only.</p>
+      </div>
+      <a href="officer-dashboard.html" class="btn btn-outline btn-sm"><i class="fa-solid fa-table-list"></i> View All Complaints</a>
+    </div>
+
+    <div id="admin-domain-note" style="display:none;padding:0.75rem 1rem;border-radius:12px;background:rgba(108,184,201,0.12);border:1px solid rgba(108,184,201,0.38);color:#d7f4fa;font-size:0.84rem;margin-bottom:1.25rem;"></div>
+
+    <div class="grid-2" style="align-items: flex-start; gap: 1.75rem;">
+      <!-- Create Officer Form (Paper Card) -->
+      <div class="card sc-paper-card" style="padding: 1.6rem;">
+        <h3 class="card-title" style="margin-bottom: 1rem;"><i class="fa-solid fa-user-plus"></i> Create Officer Account</h3>
+        <form id="admin-create-officer-form">
+          <div class="form-group">
+            <label class="form-label" for="off-name">Full Name *</label>
+            <input type="text" id="off-name" name="name" class="form-input" placeholder="e.g. Suresh Kumar" required minlength="2">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="off-email">Official Email *</label>
+            <input type="email" id="off-email" name="email" class="form-input" placeholder="suresh@pmc.bihar.gov.in" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="off-empid">Employee ID *</label>
+            <input type="text" id="off-empid" name="employee_id" class="form-input" placeholder="PMC-RD-204" required minlength="2">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="off-dept">Department *</label>
+            <select id="off-dept" name="department" class="form-select" required>
+              <option value="Roads &amp; Infrastructure">Roads &amp; Infrastructure</option>
+              <option value="Electrical &amp; Public Lighting">Electrical &amp; Public Lighting</option>
+              <option value="Solid Waste Management">Solid Waste Management</option>
+              <option value="Stormwater &amp; Drainage">Stormwater &amp; Drainage</option>
+              <option value="Civic Administration">Civic Administration</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="off-pass">Temporary Password (min 8 chars) *</label>
+            <input type="password" id="off-pass" name="password" class="form-input" placeholder="••••••••" required minlength="8">
+          </div>
+          <button type="submit" id="btn-create-officer" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+            <i class="fa-solid fa-plus"></i> Create Officer Account
+          </button>
+        </form>
+      </div>
+
+      <!-- Officers Table (Dark Leather Card) -->
+      <div class="card" style="padding: 1.5rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+          <h3 class="card-title"><i class="fa-solid fa-users-gear" style="color: var(--amber);"></i> Registered Officers</h3>
+          <button type="button" onclick="loadOfficers()" class="btn btn-sm btn-secondary"><i class="fa-solid fa-rotate"></i></button>
+        </div>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem; text-align: left;">
+            <thead>
+              <tr style="border-bottom: 1px solid var(--border-color);">
+                <th style="padding: 0.6rem 0.5rem;">Officer</th>
+                <th style="padding: 0.6rem 0.5rem;">Department</th>
+                <th style="padding: 0.6rem 0.5rem;">Status</th>
+                <th style="padding: 0.6rem 0.5rem;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-officers-tbody">
+              <tr><td colspan="4" style="text-align:center;padding:1.5rem;color:var(--text-muted);">Loading officers...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-bottom">
+      <div>&copy; 2026 SafeCity AI. Admin Access Console.</div>
+      <div><a href="about.html" style="color: var(--text-muted);">About</a></div>
+    </div>
+  </footer>
+
+  <script src="js/api.js?v=20261226d" defer></script>
+  <script src="js/auth.js?v=20261226d" defer></script>
+  <script src="js/app.js?v=20261226d" defer></script>
+  <script src="js/desk3d.js?v=20261226d" defer></script>
+  <script>
+    async function loadOfficers() {
+      const tbody = document.getElementById('admin-officers-tbody');
+      try {
+        const res = await API.get('php/admin_officers.php');
+        const list = res.data.officers || [];
+        const note = document.getElementById('admin-domain-note');
+        if (note) {
+          if (!res.data.demo_mode) {
+            note.textContent = 'Production mode: officer emails must end with @' + (res.data.allowed_officer_domains || []).join(', @');
+            note.style.display = 'block';
+          } else {
+            note.textContent = 'Demo mode is ON (DEMO_MODE = true). In production, officer emails are restricted to @' + (res.data.allowed_officer_domains || []).join(', @');
+            note.style.display = 'block';
+          }
+        }
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:1.5rem;color:var(--text-muted);">No officer accounts found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map(o => `
+          <tr style="border-bottom: 1px solid var(--border-subtle);">
+            <td style="padding: 0.7rem 0.5rem;">
+              <div style="font-weight:600;">${SafeCity.escape(o.name)}</div>
+              <div style="font-size:0.75rem;color:var(--text-muted);font-family:var(--font-mono);">${SafeCity.escape(o.email)} • ${SafeCity.escape(o.employee_id || '-')}</div>
+            </td>
+            <td style="padding: 0.7rem 0.5rem;">${SafeCity.escape(o.department)}</td>
+            <td style="padding: 0.7rem 0.5rem;">
+              <span class="badge ${o.is_active ? 'badge-fixed' : 'badge-critical'}">${o.is_active ? 'Active' : 'Deactivated'}</span>
+            </td>
+            <td style="padding: 0.7rem 0.5rem;">
+              <button type="button" class="btn btn-sm ${o.is_active ? 'btn-outline' : 'btn-secondary'}" onclick="toggleOfficer(${o.id}, ${o.is_active ? 'false' : 'true'})">
+                ${o.is_active ? 'Deactivate' : 'Reactivate'}
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:#fca5a5;padding:1rem;">' + SafeCity.escape(e.message) + '</td></tr>';
+      }
+    }
+
+    async function toggleOfficer(id, active) {
+      try {
+        const res = await API.post('php/admin_officers.php', { action: 'toggle', officer_id: id, is_active: active });
+        SafeCity.showToast(res.message || 'Updated.', 'success');
+        loadOfficers();
+      } catch (e) {
+        SafeCity.showToast(e.message, 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await Auth.init();
+      if (!Auth.requireAuth('admin')) return;
+      loadOfficers();
+
+      const form = document.getElementById('admin-create-officer-form');
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btn-create-officer');
+        btn.disabled = true;
+        try {
+          const payload = {
+            name: document.getElementById('off-name').value.trim(),
+            email: document.getElementById('off-email').value.trim(),
+            employee_id: document.getElementById('off-empid').value.trim(),
+            department: document.getElementById('off-dept').value,
+            password: document.getElementById('off-pass').value
+          };
+          const res = await API.post('php/admin_officers.php', payload);
+          SafeCity.showToast(res.message || 'Officer created!', 'success');
+          form.reset();
+          loadOfficers();
+        } catch (err) {
+          SafeCity.showToast(err.message || 'Failed to create officer.', 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -7,11 +7,22 @@ CREATE TABLE IF NOT EXISTS users (
     email TEXT NOT NULL UNIQUE,
     password TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'citizen',
+    department TEXT DEFAULT NULL,
+    employee_id TEXT DEFAULT NULL,
+    is_active INTEGER NOT NULL DEFAULT 1,
     phone TEXT DEFAULT NULL,
     emergency_contact_name TEXT DEFAULT NULL,
     emergency_contact_phone TEXT DEFAULT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS login_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE,
+    failed_count INTEGER NOT NULL DEFAULT 0,
+    locked_until DATETIME DEFAULT NULL,
+    last_attempt_at DATETIME DEFAULT NULL
 );
 
 CREATE TABLE IF NOT EXISTS route_segments (
@@ -36,6 +47,14 @@ CREATE TABLE IF NOT EXISTS route_segments (
     recalculation_reason TEXT DEFAULT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS login_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE,
+    failed_count INTEGER NOT NULL DEFAULT 0,
+    locked_until DATETIME DEFAULT NULL,
+    last_attempt_at DATETIME DEFAULT NULL
 );
 
 CREATE TABLE IF NOT EXISTS complaints (
